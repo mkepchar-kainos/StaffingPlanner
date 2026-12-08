@@ -31,7 +31,7 @@ const allocationSchema = z
   .object({
     consultantId: z.string().min(1),
     projectId: z.string().min(1),
-    role: z.enum(["LEAD", "CONSULTANT"]),
+    role: z.enum(["LEAD", "CONSULTANT"]).optional(),
     from: dateStr,
     to: dateStr,
     hours: z.coerce.number().min(0).max(80),
@@ -117,14 +117,15 @@ export async function saveAllocation(fd: FormData) {
   const a = parsed.data!;
   const weeks = weeksBetween(parseIso(a.from), parseIso(a.to)).map((w) => toIso(mondayOf(w)));
   mutate((d) => {
+    const role = a.role ?? d.allocations.find((x) => x.consultantId === a.consultantId && x.projectId === a.projectId)?.role ?? "CONSULTANT";
     for (const w of weeks) {
       const i = d.allocations.findIndex((x) => x.consultantId === a.consultantId && x.projectId === a.projectId && x.weekStart === w);
       if (a.hours === 0) {
         if (i >= 0) d.allocations.splice(i, 1);
       } else if (i >= 0) {
         d.allocations[i].hours = a.hours;
-        d.allocations[i].role = a.role;
-      } else d.allocations.push({ id: newId(), consultantId: a.consultantId, projectId: a.projectId, weekStart: w, hours: a.hours, role: a.role });
+        d.allocations[i].role = role;
+      } else d.allocations.push({ id: newId(), consultantId: a.consultantId, projectId: a.projectId, weekStart: w, hours: a.hours, role });
     }
   });
   done(back);

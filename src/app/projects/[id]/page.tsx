@@ -66,22 +66,16 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <form action={saveAllocation} className="card space-y-3">
               <h2 className="font-semibold">Add / update staffing</h2>
               <input type="hidden" name="projectId" value={p.id} />
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label">Consultant</label>
-                  <select name="consultantId" required className="input">{consultants.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-                </div>
-                <div>
-                  <label className="label">Role on project</label>
-                  <select name="role" defaultValue="CONSULTANT" className="input"><option value="LEAD">Lead</option><option value="CONSULTANT">Consultant</option></select>
-                </div>
+              <div>
+                <label className="label">Consultant</label>
+                <select name="consultantId" required className="input">{consultants.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div><label className="label">From</label><input type="date" name="from" defaultValue={p.startDate} required className="input" /></div>
                 <div><label className="label">To</label><input type="date" name="to" defaultValue={p.endDate} required className="input" /></div>
                 <div><label className="label">Hours / week</label><input type="number" name="hours" min={0} max={80} step={0.5} defaultValue={20} required className="input" /></div>
               </div>
-              <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks. To change only a role, use &quot;Save roles&quot; in the Staffed consultants list. Lead and consultant hours are tracked separately above.</p>
+              <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks. New consultants start as Consultant; set Lead or Consultant roles in the Staffed consultants list below (&quot;Save roles&quot;).</p>
               <button className="btn">Apply</button>
             </form>
 
