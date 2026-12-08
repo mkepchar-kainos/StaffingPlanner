@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { byName, getData } from "@/lib/store";
+import { fmtDate } from "@/lib/domain";
 import { deleteConsultant, saveConsultant } from "@/app/actions";
 import { ErrorBanner, PageHeader, SkillPicker } from "@/components/ui";
 
@@ -55,7 +56,7 @@ export default async function ConsultantPage({ params, searchParams }: { params:
                   {[...byProject.values()].map((p) => (
                     <li key={p.id} className="flex justify-between gap-2">
                       <Link href={`/projects/${p.id}`} className="font-medium hover:text-indigo-600">{p.name} <span className="font-normal text-slate-500">· {p.client}</span></Link>
-                      <span className="text-slate-500">{p.from} → {p.to} · avg {Math.round((p.hours.reduce((a, b) => a + b, 0) / p.hours.length) * 10) / 10}h/wk</span>
+                      <span className="text-slate-500">{fmtDate(p.from)} → {fmtDate(p.to)} · avg {Math.round((p.hours.reduce((a, b) => a + b, 0) / p.hours.length) * 10) / 10}h/wk</span>
                     </li>
                   ))}
                 </ul>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { byName, getData } from "@/lib/store";
 import { PageHeader, Empty, HoursMeter } from "@/components/ui";
-import { hoursSummary } from "@/lib/domain";
+import { hoursSummary, fmtDate } from "@/lib/domain";
 import { deleteProject } from "@/app/actions";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 
@@ -28,8 +28,8 @@ export default async function ProjectsPage() {
               {list.map((p) => (
                 <tr key={p.id} className="border-t border-slate-100 dark:border-slate-800">
                   <td className="td"><Link href={`/projects/${p.id}`} className="font-medium hover:text-indigo-600">{p.name}</Link><div className="text-xs text-slate-500">{p.client}</div></td>
-                  <td className="td whitespace-nowrap text-sm">{p.startDate}</td>
-                  <td className="td whitespace-nowrap text-sm">{p.endDate}</td>
+                  <td className="td whitespace-nowrap text-sm">                  {fmtDate(p.startDate)}</td>
+                                    <td className="td whitespace-nowrap text-sm">{fmtDate(p.endDate)}</td>
                   <td className="td">{p.status}</td>
                   <td className="td"><HoursMeter s={remaining(p.id, "LEAD", p.totalLeadHours)} /></td>
                   <td className="td"><HoursMeter s={remaining(p.id, "CONSULTANT", p.totalConsultantHours)} /></td>

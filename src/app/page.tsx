@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { addWeeks, mondayOf, parseIso, toIso, weeksBetween, matchConsultants, hoursSummary, WEEK_HOURS, type WeekCell } from "@/lib/domain";
+import { addWeeks, fmtDate, mondayOf, parseIso, toIso, weeksBetween, matchConsultants, hoursSummary, WEEK_HOURS, type WeekCell } from "@/lib/domain";
 import { loadAvailability, loadMatchInputs } from "@/lib/queries";
 import { byName, getData, skillNames } from "@/lib/store";
 import { saveAllocation } from "@/app/actions";
@@ -214,7 +214,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
                 <th className="th sticky left-0 bg-white dark:bg-slate-900">Consultant</th>
                 {weeks.map((w) => (
                   <th key={toIso(w)} className="th text-center whitespace-nowrap">
-                    {w.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
+                    {fmtDate(toIso(w))}
                   </th>
                 ))}
               </tr>
@@ -229,7 +229,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
                   </td>
                   {r.cells.map((c) => {
                     const d = r.detail[c.week] ?? [];
-                    const tip = `${c.week}: ${fmt(c.allocated)}h of ${fmt(c.capacity)}h target (${c.utilizationPct}% of 40h)\n` + d.map((x) => `${x.project}: ${x.hours}h`).join("\n");
+                    const tip = `${fmtDate(c.week)}: ${fmt(c.allocated)}h of ${fmt(c.capacity)}h target (${c.utilizationPct}% of 40h)\n` + d.map((x) => `${x.project}: ${x.hours}h`).join("\n");
                     return (
                       <td key={c.week} className="p-0.5" title={tip}>
                         <div className={`rounded-md px-1 py-2 text-center text-xs font-semibold ${cellColor(c)}`}>

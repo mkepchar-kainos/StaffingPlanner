@@ -9,6 +9,11 @@ export function parseIso(s: string): Date {
   return new Date(`${s}T00:00:00.000Z`);
 }
 
+export function fmtDate(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return `${m}-${d}-${y}`;
+}
+
 export function mondayOf(d: Date): Date {
   const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   const dow = (x.getUTCDay() + 6) % 7;

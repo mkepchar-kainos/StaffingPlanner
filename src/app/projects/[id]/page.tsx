@@ -3,7 +3,7 @@ import Link from "next/link";
 import { byName, getData } from "@/lib/store";
 import { clearAllocations, deleteProject, saveAllocation, saveProject } from "@/app/actions";
 import { ErrorBanner, HoursMeter, PageHeader, SkillPicker } from "@/components/ui";
-import { hoursSummary } from "@/lib/domain";
+import { hoursSummary, fmtDate } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -94,7 +94,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                       <div>
                         <Link href={`/consultants/${e.id}`} className="font-medium hover:text-indigo-600">{e.name}</Link>
                         <span className={`ml-2 ${e.role === "LEAD" ? "chip" : "chip-miss"}`}>{e.role === "LEAD" ? "Lead" : "Consultant"}</span>
-                        <div className="text-slate-500">{e.weeks[0].w} → {e.weeks[e.weeks.length - 1].w} · {e.weeks.length} wks · avg {Math.round((e.weeks.reduce((s, x) => s + x.h, 0) / e.weeks.length) * 10) / 10}h/wk · {Math.round(e.weeks.reduce((s, x) => s + x.h, 0) * 10) / 10}h total</div>
+                        <div className="text-slate-500">{fmtDate(e.weeks[0].w)} → {fmtDate(e.weeks[e.weeks.length - 1].w)} · {e.weeks.length} wks · avg {Math.round((e.weeks.reduce((s, x) => s + x.h, 0) / e.weeks.length) * 10) / 10}h/wk · {Math.round(e.weeks.reduce((s, x) => s + x.h, 0) * 10) / 10}h total</div>
                       </div>
                       <form action={clearAllocations}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="consultantId" value={e.id} /><button className="btn-danger">Remove</button></form>
                     </li>
