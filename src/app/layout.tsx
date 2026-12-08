@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+import { NavLinks } from "@/components/NavLinks";
 
 export const metadata: Metadata = {
   title: "Staffing Planner | Kainos",
@@ -26,11 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <img src="/kainos_logo.png" alt="Kainos" className="h-9 w-auto" />
               <span className="border-l border-slate-300 pl-3 text-lg font-bold text-[#252d4f]">Staffing Planner</span>
             </Link>
-            {nav.map(([href, label]) => (
-              <Link key={href} href={href} className="rounded-md px-3 py-1.5 text-sm font-medium text-[#252d4f] hover:bg-[#edf3ff] hover:text-[#1b2db5]">
-                {label}
-              </Link>
-            ))}
+            <NavLinks items={nav} />
           </nav>
           <div className="h-1.5" style={{ background: "var(--kainos-gradient)" }} />
         </header>
