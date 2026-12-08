@@ -162,10 +162,12 @@ export async function setProjectRoles(fd: FormData) {
 export async function clearAllocations(fd: FormData) {
   const projectId = fd.get("projectId") as string;
   const consultantId = fd.get("consultantId") as string;
+  const rt = fd.get("returnTo");
+  const back = typeof rt === "string" && /^\/(?![/\\])/.test(rt) ? rt : `/projects/${projectId}`;
   mutate((d) => {
     d.allocations = d.allocations.filter((a) => !(a.projectId === projectId && a.consultantId === consultantId));
   });
-  done(`/projects/${projectId}`);
+  done(back);
 }
 
 export async function addSkill(fd: FormData) {

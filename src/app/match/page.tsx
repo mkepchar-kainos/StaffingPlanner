@@ -2,7 +2,7 @@ import Link from "next/link";
 import { addWeeks, mondayOf, parseIso, toIso, weeksBetween, matchConsultants, hoursSummary, suggestWeeklyHours } from "@/lib/domain";
 import { loadMatchInputs } from "@/lib/queries";
 import { byName, getData, skillNames } from "@/lib/store";
-import { saveAllocation } from "@/app/actions";
+import { saveAllocation, clearAllocations } from "@/app/actions";
 import { ProjectPicker } from "@/components/ProjectPicker";
 import { AssignForm } from "@/components/AssignForm";
 import { Empty, ErrorBanner, HoursMeter, PageHeader } from "@/components/ui";
@@ -134,6 +134,14 @@ export default async function MatchPage({ searchParams }: { searchParams: Promis
                     leadHours={leadNeed}
                     consultantHours={consNeed}
                   />
+                )}
+                {project && data.allocations.some((x) => x.projectId === project.id && x.consultantId === r.id) && (
+                  <form action={clearAllocations}>
+                    <input type="hidden" name="projectId" value={project.id} />
+                    <input type="hidden" name="consultantId" value={r.id} />
+                    <input type="hidden" name="returnTo" value={returnTo} />
+                    <button className="btn-danger">Remove</button>
+                  </form>
                 )}
               </div>
             ))}
