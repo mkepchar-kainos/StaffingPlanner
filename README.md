@@ -6,7 +6,7 @@ Web app for staffing Workday integration consultants on Kainos implementation pr
 
 ## Features
 - **Availability** – consultants × weeks heatmap showing free hours vs. target (negative = over target), filterable by skill and date range; hover for project detail.
-- **Find & assign consultants** (on the Availability page) – pick a project (or skills, date range, hours/week) to get a ranked list with matched/missing skills and weekly availability; with a project selected, assign a consultant directly (role + hours/week over the date range).
+- **Find & assign consultants** (own page, `/match`) – pick a project (or skills and a date range) to get a ranked list with matched/missing skills and weekly availability; with a project selected, Lead and Consultant hours/week are suggested from remaining hours ÷ weeks, and you can assign a consultant directly (role + hours/week over the date range).
 - **Consultants / Projects / Skills** – CRUD; consultants have a utilization target and skill tags, projects have required skills and a weekly-hours forecast per consultant.
 - **CSV import** – consultants, projects, allocations (templates on the Import page; all-or-nothing validation).
 

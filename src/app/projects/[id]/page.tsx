@@ -33,7 +33,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   return (
     <>
       <PageHeader title={isNew ? "New project" : p!.name}>
-        {p && <Link href={`/?project=${p.id}`} className="btn">Find consultants</Link>}
+        {p && <Link href={`/match?project=${p.id}`} className="btn">Find consultants</Link>}
       </PageHeader>
       <ErrorBanner error={error} />
       <div className="grid gap-5 lg:grid-cols-2">
