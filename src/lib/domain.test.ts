@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capacityHours, matchConsultants, mondayOf, toIso, weekCell, weeksBetween, parseIso, type MatchInput } from "./domain";
+import { capacityHours, hoursSummary, matchConsultants, mondayOf, toIso, weekCell, weeksBetween, parseIso, type MatchInput } from "./domain";
 
 describe("dates", () => {
   it("finds Monday for any weekday incl. Sunday", () => {
@@ -24,6 +24,16 @@ describe("capacity", () => {
     expect(over.status).toBe("over");
     expect(over.available).toBe(-6);
     expect(over.utilizationPct).toBe(95);
+  });
+});
+
+describe("hoursSummary", () => {
+  it("computes remaining and flags over-staffing", () => {
+    expect(hoursSummary(200, 50)).toEqual({ total: 200, staffed: 50, remaining: 150, pct: 25, over: false });
+    const o = hoursSummary(100, 130);
+    expect(o.remaining).toBe(-30);
+    expect(o.over).toBe(true);
+    expect(hoursSummary(0, 0).pct).toBe(0);
   });
 });
 

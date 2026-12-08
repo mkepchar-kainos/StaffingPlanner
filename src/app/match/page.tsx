@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { addWeeks, mondayOf, parseIso, toIso, weeksBetween, matchConsultants } from "@/lib/domain";
+import { addWeeks, mondayOf, parseIso, toIso, weeksBetween, matchConsultants, hoursSummary } from "@/lib/domain";
+import { Empty, HoursMeter, PageHeader } from "@/components/ui";
 import { byName, getData, skillNames } from "@/lib/store";
 import { loadMatchInputs } from "@/lib/queries";
-import { Empty, PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +46,16 @@ export default async function MatchPage({ searchParams }: { searchParams: Promis
         </div>
         <button className="btn-ghost">Load</button>
       </form>
+      {project && (() => {
+        const sum = (role: "LEAD" | "CONSULTANT", total: number) =>
+          hoursSummary(total, d.allocations.filter((a) => a.projectId === project.id && a.role === role).reduce((s, a) => s + a.hours, 0));
+        return (
+          <div className="card mb-3 grid gap-5 md:grid-cols-2">
+            <HoursMeter label={`${project.name} – lead hours`} s={sum("LEAD", project.totalLeadHours)} />
+            <HoursMeter label={`${project.name} – consultant hours`} s={sum("CONSULTANT", project.totalConsultantHours)} />
+          </div>
+        );
+      })()}
       <form className="card mb-5 space-y-4">
         <input type="hidden" name="run" value="1" />
         <div className="grid gap-3 md:grid-cols-3">

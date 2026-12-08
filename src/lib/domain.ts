@@ -30,6 +30,25 @@ export function capacityHours(targetPct: number): number {
   return (WEEK_HOURS * targetPct) / 100;
 }
 
+export interface HoursSummary {
+  total: number;
+  staffed: number;
+  remaining: number;
+  pct: number;
+  over: boolean;
+}
+
+/** Budgeted hours vs. hours staffed so far. Remaining goes negative when over-staffed. */
+export function hoursSummary(total: number, staffed: number): HoursSummary {
+  return {
+    total,
+    staffed,
+    remaining: total - staffed,
+    pct: total > 0 ? Math.round((staffed / total) * 1000) / 10 : 0,
+    over: staffed > total + 0.01,
+  };
+}
+
 export type WeekStatus = "under" | "on" | "over";
 
 export interface WeekCell {

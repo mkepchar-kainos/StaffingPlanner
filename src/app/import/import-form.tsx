@@ -5,8 +5,8 @@ import { runImport } from "./actions";
 
 const KINDS = [
   ["consultants", "Consultants", "name, email, utilization_target (0-100), skills (; separated)"],
-  ["projects", "Projects", "name, client, start_date, end_date, status, skills (; separated)"],
-  ["allocations", "Allocations (weekly hours)", "consultant_email, project_name, week_start (YYYY-MM-DD), hours — import consultants and projects first"],
+  ["projects", "Projects", "name, client, start_date, end_date, status, total_lead_hours, total_consultant_hours, skills (; separated)"],
+  ["allocations", "Allocations (weekly hours)", "consultant_email, project_name, week_start (YYYY-MM-DD), hours, role (LEAD or CONSULTANT; default CONSULTANT) — import consultants and projects first"],
 ] as const;
 
 export function ImportForm() {

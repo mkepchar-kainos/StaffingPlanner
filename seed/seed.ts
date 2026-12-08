@@ -1,5 +1,5 @@
 import { addWeeks, mondayOf, toIso } from "../src/lib/domain";
-import { DEFAULT_SKILLS, newId, saveData, type Allocation, type Data } from "../src/lib/store";
+import { DEFAULT_SKILLS, newId, saveData, type Allocation, type Data, type Role } from "../src/lib/store";
 
 // Writes sample data to the JSON file (overwrites existing data).
 const skills = DEFAULT_SKILLS.map((name) => ({ id: newId(), name }));
@@ -19,17 +19,17 @@ const consultants = people.map(([name, utilizationTarget, sk]) => ({
 const cid = (n: string) => consultants.find((c) => c.name === n)!.id;
 
 const start = mondayOf(new Date());
-const defs: [string, string, number, number, "PIPELINE" | "CONFIRMED" | "ACTIVE", string[], [string, number][]][] = [
-  ["Payroll Integrations", "Acme Corp", 0, 11, "ACTIVE", ["Third Party Payroll", "Studio"], [["Chloe Nguyen", 24], ["Alice Murphy", 12]]],
-  ["HCM Core Rollout", "Globex", 2, 20, "CONFIRMED", ["HCM", "Integration Architect"], [["Emma Walsh", 20], ["Ben Carter", 16]]],
-  ["Financials Reporting", "Initech", 6, 17, "PIPELINE", ["Financials", "BIRT"], []],
+const defs: [string, string, number, number, "PIPELINE" | "CONFIRMED" | "ACTIVE", string[], number, number, [string, number, Role][]][] = [
+  ["Payroll Integrations", "Acme Corp", 0, 11, "ACTIVE", ["Third Party Payroll", "Studio"], 144, 400, [["Alice Murphy", 12, "LEAD"], ["Chloe Nguyen", 24, "CONSULTANT"]]],
+  ["HCM Core Rollout", "Globex", 2, 20, "CONFIRMED", ["HCM", "Integration Architect"], 320, 600, [["Emma Walsh", 20, "LEAD"], ["Ben Carter", 16, "CONSULTANT"]]],
+  ["Financials Reporting", "Initech", 6, 17, "PIPELINE", ["Financials", "BIRT"], 200, 500, []],
 ];
 const allocations: Allocation[] = [];
-const projects = defs.map(([name, client, s, e, status, req, alloc]) => {
+const projects = defs.map(([name, client, s, e, status, req, totalLeadHours, totalConsultantHours, alloc]) => {
   const id = newId();
-  for (const [who, hours] of alloc)
-    for (let i = s; i <= e; i++) allocations.push({ id: newId(), consultantId: cid(who), projectId: id, weekStart: toIso(addWeeks(start, i)), hours });
-  return { id, name, client, status, notes: null, startDate: toIso(addWeeks(start, s)), endDate: toIso(addWeeks(start, e)), skillIds: req.map(sid) };
+  for (const [who, hours, role] of alloc)
+    for (let i = s; i <= e; i++) allocations.push({ id: newId(), consultantId: cid(who), projectId: id, weekStart: toIso(addWeeks(start, i)), hours, role });
+  return { id, name, client, status, notes: null, totalLeadHours, totalConsultantHours, startDate: toIso(addWeeks(start, s)), endDate: toIso(addWeeks(start, e)), skillIds: req.map(sid) };
 });
 
 const data: Data = { consultants, skills, projects, allocations };

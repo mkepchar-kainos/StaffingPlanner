@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { byName, getData } from "@/lib/store";
 import { clearAllocations, deleteProject, saveAllocation, saveProject } from "@/app/actions";
-import { ErrorBanner, PageHeader, SkillPicker } from "@/components/ui";
+import { ErrorBanner, HoursMeter, PageHeader, SkillPicker } from "@/components/ui";
+import { hoursSummary } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +17,18 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const p = isNew ? null : d.projects.find((x) => x.id === id) ?? null;
   if (!isNew && !p) notFound();
 
-  const byPerson = new Map<string, { id: string; name: string; weeks: { w: string; h: number }[] }>();
+  const byPerson = new Map<string, { id: string; name: string; role: string; weeks: { w: string; h: number }[] }>();
+  const staffed = { LEAD: 0, CONSULTANT: 0 };
   for (const a of d.allocations.filter((x) => x.projectId === id).sort((x, y) => x.weekStart.localeCompare(y.weekStart))) {
+    staffed[a.role] += a.hours;
     const c = d.consultants.find((x) => x.id === a.consultantId);
     if (!c) continue;
-    const e = byPerson.get(c.id) ?? { id: c.id, name: c.name, weeks: [] };
+    const e = byPerson.get(c.id) ?? { id: c.id, name: c.name, role: a.role, weeks: [] };
     e.weeks.push({ w: a.weekStart, h: a.hours });
     byPerson.set(c.id, e);
   }
+  const lead = hoursSummary(p?.totalLeadHours ?? 0, staffed.LEAD);
+  const cons = hoursSummary(p?.totalConsultantHours ?? 0, staffed.CONSULTANT);
 
   return (
     <>
@@ -39,6 +44,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <div><label className="label">Client</label><input name="client" defaultValue={p?.client} required className="input" /></div>
             <div><label className="label">Start</label><input type="date" name="startDate" defaultValue={p?.startDate ?? ""} required className="input" /></div>
             <div><label className="label">End</label><input type="date" name="endDate" defaultValue={p?.endDate ?? ""} required className="input" /></div>
+            <div><label className="label">Total Lead Hours</label><input type="number" name="totalLeadHours" min={0} step={0.5} defaultValue={p?.totalLeadHours ?? 0} required className="input" /></div>
+            <div><label className="label">Total Consultant Hours</label><input type="number" name="totalConsultantHours" min={0} step={0.5} defaultValue={p?.totalConsultantHours ?? 0} required className="input" /></div>
             <div>
               <label className="label">Status</label>
               <select name="status" defaultValue={p?.status ?? "PIPELINE"} className="input"><option>PIPELINE</option><option>CONFIRMED</option><option>ACTIVE</option></select>
@@ -51,19 +58,30 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
 
         {p && (
           <div className="space-y-5">
+            <div className="card space-y-4">
+              <h2 className="font-semibold">Hours to staff</h2>
+              <HoursMeter label="Lead hours" s={lead} />
+              <HoursMeter label="Consultant hours" s={cons} />
+            </div>
             <form action={saveAllocation} className="card space-y-3">
-              <h2 className="font-semibold">Set weekly hours forecast</h2>
+              <h2 className="font-semibold">Add / update staffing</h2>
               <input type="hidden" name="projectId" value={p.id} />
-              <div>
-                <label className="label">Consultant</label>
-                <select name="consultantId" required className="input">{consultants.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label">Consultant</label>
+                  <select name="consultantId" required className="input">{consultants.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                </div>
+                <div>
+                  <label className="label">Role on project</label>
+                  <select name="role" defaultValue="CONSULTANT" className="input"><option value="LEAD">Lead</option><option value="CONSULTANT">Consultant</option></select>
+                </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
-                <div><label className="label">From</label><input type="date" name="from"                 defaultValue={p.startDate} required className="input" /></div>
-                                <div><label className="label">To</label><input type="date" name="to" defaultValue={p.endDate} required className="input" /></div>
+                <div><label className="label">From</label><input type="date" name="from" defaultValue={p.startDate} required className="input" /></div>
+                <div><label className="label">To</label><input type="date" name="to" defaultValue={p.endDate} required className="input" /></div>
                 <div><label className="label">Hours / week</label><input type="number" name="hours" min={0} max={80} step={0.5} defaultValue={20} required className="input" /></div>
               </div>
-              <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks.</p>
+              <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks. Lead and consultant hours are tracked separately above.</p>
               <button className="btn">Apply</button>
             </form>
 
@@ -75,7 +93,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                     <li key={e.id} className="flex items-start justify-between gap-2">
                       <div>
                         <Link href={`/consultants/${e.id}`} className="font-medium hover:text-indigo-600">{e.name}</Link>
-                        <div className="text-slate-500">{e.weeks[0].w} → {e.weeks[e.weeks.length - 1].w} · {e.weeks.length} wks · avg {Math.round((e.weeks.reduce((s, x) => s + x.h, 0) / e.weeks.length) * 10) / 10}h/wk</div>
+                        <span className={`ml-2 ${e.role === "LEAD" ? "chip" : "chip-miss"}`}>{e.role === "LEAD" ? "Lead" : "Consultant"}</span>
+                        <div className="text-slate-500">{e.weeks[0].w} → {e.weeks[e.weeks.length - 1].w} · {e.weeks.length} wks · avg {Math.round((e.weeks.reduce((s, x) => s + x.h, 0) / e.weeks.length) * 10) / 10}h/wk · {Math.round(e.weeks.reduce((s, x) => s + x.h, 0) * 10) / 10}h total</div>
                       </div>
                       <form action={clearAllocations}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="consultantId" value={e.id} /><button className="btn-danger">Remove</button></form>
                     </li>

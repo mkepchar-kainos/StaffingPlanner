@@ -7,8 +7,8 @@ export type ImportKind = "consultants" | "projects" | "allocations";
 
 export const TEMPLATES: Record<ImportKind, string> = {
   consultants: "name,email,utilization_target,skills\nAlice Murphy,alice@example.com,80,Studio;HCM;Orchestrate\n",
-  projects: "name,client,start_date,end_date,status,skills\nPayroll Integrations,Acme Corp,2026-01-05,2026-06-26,CONFIRMED,Third Party Payroll;Studio\n",
-  allocations: "consultant_email,project_name,week_start,hours\nalice@example.com,Payroll Integrations,2026-01-05,20\n",
+  projects: "name,client,start_date,end_date,status,total_lead_hours,total_consultant_hours,skills\nPayroll Integrations,Acme Corp,2026-01-05,2026-06-26,CONFIRMED,300,900,Third Party Payroll;Studio\n",
+  allocations: "consultant_email,project_name,week_start,hours,role\nalice@example.com,Payroll Integrations,2026-01-05,20,LEAD\n",
 };
 
 export interface ImportResult {
@@ -33,6 +33,8 @@ const projectRow = z
     start_date: date,
     end_date: date,
     status: z.enum(["PIPELINE", "CONFIRMED", "ACTIVE"]).default("PIPELINE"),
+    total_lead_hours: z.coerce.number().min(0).default(0),
+    total_consultant_hours: z.coerce.number().min(0).default(0),
     skills: z.string().optional(),
   })
   .refine((r) => r.end_date >= r.start_date, "end_date before start_date");
@@ -41,6 +43,7 @@ const allocationRow = z.object({
   project_name: z.string().trim().min(1),
   week_start: date,
   hours: z.coerce.number().min(0).max(80),
+  role: z.enum(["LEAD", "CONSULTANT"]).default("CONSULTANT"),
 });
 
 const schemas = { consultants: consultantRow, projects: projectRow, allocations: allocationRow } as const;
@@ -78,7 +81,7 @@ export async function importCsv(kind: ImportKind, text: string): Promise<ImportR
     } else if (kind === "projects") {
       for (const r of rows as z.infer<typeof projectRow>[]) {
         const skillIds = splitSkills(r.skills).map((s) => skillId(d, s));
-        const data = { client: r.client, status: r.status, startDate: r.start_date, endDate: r.end_date, skillIds };
+        const data = { client: r.client, status: r.status, startDate: r.start_date, endDate: r.end_date, totalLeadHours: r.total_lead_hours, totalConsultantHours: r.total_consultant_hours, skillIds };
         const existing = d.projects.find((p) => p.name === r.name && p.client === r.client);
         if (existing) Object.assign(existing, data);
         else d.projects.push({ id: newId(), name: r.name, notes: null, ...data });
@@ -100,8 +103,10 @@ export async function importCsv(kind: ImportKind, text: string): Promise<ImportR
         const i = d.allocations.findIndex((a) => a.consultantId === consultantId && a.projectId === projectId && a.weekStart === weekStart);
         if (r.hours === 0) {
           if (i >= 0) d.allocations.splice(i, 1);
-        } else if (i >= 0) d.allocations[i].hours = r.hours;
-        else d.allocations.push({ id: newId(), consultantId, projectId, weekStart, hours: r.hours });
+        } else if (i >= 0) {
+          d.allocations[i].hours = r.hours;
+          d.allocations[i].role = r.role;
+        } else d.allocations.push({ id: newId(), consultantId, projectId, weekStart, hours: r.hours, role: r.role });
       }
     }
     return null;

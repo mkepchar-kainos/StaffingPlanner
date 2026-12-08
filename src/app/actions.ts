@@ -21,6 +21,8 @@ const projectSchema = z
     startDate: dateStr,
     endDate: dateStr,
     status: z.enum(["PIPELINE", "CONFIRMED", "ACTIVE"]),
+    totalLeadHours: z.coerce.number().min(0, "Lead hours must be ≥ 0"),
+    totalConsultantHours: z.coerce.number().min(0, "Consultant hours must be ≥ 0"),
     notes: z.string().optional(),
   })
   .refine((p) => p.endDate >= p.startDate, "End date must be on/after start date");
@@ -29,6 +31,7 @@ const allocationSchema = z
   .object({
     consultantId: z.string().min(1),
     projectId: z.string().min(1),
+    role: z.enum(["LEAD", "CONSULTANT"]),
     from: dateStr,
     to: dateStr,
     hours: z.coerce.number().min(0).max(80),
@@ -83,7 +86,7 @@ export async function saveProject(fd: FormData) {
   const parsed = projectSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) fail(back, parsed.error);
   const p = parsed.data!;
-  const data = { name: p.name, client: p.client, status: p.status, notes: p.notes || null, startDate: p.startDate, endDate: p.endDate, skillIds: fd.getAll("skills") as string[] };
+  const data = { name: p.name, client: p.client, status: p.status, notes: p.notes || null, startDate: p.startDate, endDate: p.endDate, totalLeadHours: p.totalLeadHours, totalConsultantHours: p.totalConsultantHours, skillIds: fd.getAll("skills") as string[] };
   const savedId = mutate((d) => {
     if (id) {
       const x = d.projects.find((q) => q.id === id);
@@ -117,8 +120,10 @@ export async function saveAllocation(fd: FormData) {
       const i = d.allocations.findIndex((x) => x.consultantId === a.consultantId && x.projectId === a.projectId && x.weekStart === w);
       if (a.hours === 0) {
         if (i >= 0) d.allocations.splice(i, 1);
-      } else if (i >= 0) d.allocations[i].hours = a.hours;
-      else d.allocations.push({ id: newId(), consultantId: a.consultantId, projectId: a.projectId, weekStart: w, hours: a.hours });
+      } else if (i >= 0) {
+        d.allocations[i].hours = a.hours;
+        d.allocations[i].role = a.role;
+      } else d.allocations.push({ id: newId(), consultantId: a.consultantId, projectId: a.projectId, weekStart: w, hours: a.hours, role: a.role });
     }
   });
   done(back);

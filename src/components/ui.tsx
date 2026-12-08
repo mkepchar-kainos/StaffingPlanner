@@ -1,3 +1,5 @@
+import type { HoursSummary } from "@/lib/domain";
+
 export function ErrorBanner({ error }: { error?: string }) {
   if (!error) return null;
   return <div className="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">{error}</div>;
@@ -23,6 +25,25 @@ export function SkillPicker({ all, selected }: { all: { id: string; name: string
           </span>
         </label>
       ))}
+    </div>
+  );
+}
+
+export function HoursMeter({ label, s }: { label: string; s: HoursSummary }) {
+  const width = Math.min(100, s.pct);
+  const fmt = (n: number) => (Math.round(n * 10) / 10).toLocaleString();
+  return (
+    <div>
+      <div className="mb-1 flex items-baseline justify-between text-sm">
+        <span className="font-medium">{label}</span>
+        <span className={s.over ? "font-semibold text-red-600" : s.remaining === 0 && s.total > 0 ? "font-semibold text-emerald-600" : "text-slate-500"}>
+          {s.over ? `${fmt(-s.remaining)}h over` : s.total === 0 ? "no budget set" : `${fmt(s.remaining)}h remaining`}
+        </span>
+      </div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+        <div className={`h-full rounded-full ${s.over ? "bg-red-500" : "bg-indigo-600"}`} style={{ width: `${width}%` }} />
+      </div>
+      <div className="mt-1 text-xs text-slate-500">{fmt(s.staffed)}h staffed of {fmt(s.total)}h ({s.pct}%)</div>
     </div>
   );
 }

@@ -24,13 +24,17 @@ export interface Project {
   status: "PIPELINE" | "CONFIRMED" | "ACTIVE";
   notes: string | null;
   skillIds: string[];
+  totalLeadHours: number;
+  totalConsultantHours: number;
 }
+export type Role = "LEAD" | "CONSULTANT";
 export interface Allocation {
   id: string;
   consultantId: string;
   projectId: string;
   weekStart: string; // Monday, YYYY-MM-DD
   hours: number;
+  role: Role;
 }
 export interface Data {
   consultants: Consultant[];
@@ -59,7 +63,14 @@ export function getData(): Data {
     saveData(d);
     return d;
   }
-  return JSON.parse(readFileSync(f, "utf8")) as Data;
+  const d = JSON.parse(readFileSync(f, "utf8")) as Data;
+  // Fill fields added after the first release so older data files keep working
+  for (const p of d.projects) {
+    p.totalLeadHours ??= 0;
+    p.totalConsultantHours ??= 0;
+  }
+  for (const a of d.allocations) a.role ??= "CONSULTANT";
+  return d;
 }
 
 export function saveData(d: Data) {
