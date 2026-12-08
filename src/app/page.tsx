@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
 const COLORS = {
   over: "bg-red-500/90 text-white",
   on: "bg-sky-500/80 text-white",
-  free: "bg-emerald-500/80 text-white",
-  lots: "bg-emerald-300 text-emerald-950",
+  free: "bg-yellow-300 text-yellow-950",
+  lots: "bg-emerald-500 text-white",
 } as const;
 
 function cellColor(c: WeekCell) {
@@ -213,8 +213,9 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
               <tr>
                 <th className="th sticky left-0 bg-white dark:bg-slate-900">Consultant</th>
                 {weeks.map((w) => (
-                  <th key={toIso(w)} className="th text-center whitespace-nowrap">
-                    {fmtDate(toIso(w))}
+                  <th key={toIso(w)} className="th px-1 text-center leading-tight" title={fmtDate(toIso(w))}>
+                    {fmtDate(toIso(w)).slice(0, 5)}
+                    <div className="font-normal normal-case">{w.getUTCFullYear()}</div>
                   </th>
                 ))}
               </tr>
