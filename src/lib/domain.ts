@@ -56,6 +56,12 @@ export function hoursSummary(total: number, staffed: number): HoursSummary {
 
 export type WeekStatus = "under" | "on" | "over";
 
+/** Even weekly pace to burn `remaining` hours across `weeks`, rounded up to the nearest 0.5h. */
+export function suggestWeeklyHours(remaining: number, weeks: number): number {
+  if (weeks <= 0 || remaining <= 0) return 0;
+  return Math.min(80, Math.ceil((remaining / weeks) * 2) / 2);
+}
+
 export interface WeekCell {
   week: string;
   allocated: number;

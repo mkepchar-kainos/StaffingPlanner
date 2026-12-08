@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { capacityHours, hoursSummary, matchConsultants, mondayOf, toIso, weekCell, weeksBetween, parseIso, type MatchInput } from "./domain";
+import { capacityHours, hoursSummary, matchConsultants, mondayOf, suggestWeeklyHours, toIso, weekCell, weeksBetween, parseIso, type MatchInput } from "./domain";
+
+describe("suggestWeeklyHours", () => {
+  it("spreads remaining hours evenly, rounded up to 0.5h", () => {
+    expect(suggestWeeklyHours(100, 8)).toBe(12.5);
+    expect(suggestWeeklyHours(100, 7)).toBe(14.5);
+  });
+  it("returns 0 with nothing remaining or no weeks, and caps at 80", () => {
+    expect(suggestWeeklyHours(-5, 4)).toBe(0);
+    expect(suggestWeeklyHours(100, 0)).toBe(0);
+    expect(suggestWeeklyHours(1000, 1)).toBe(80);
+  });
+});
 
 describe("dates", () => {
   it("finds Monday for any weekday incl. Sunday", () => {

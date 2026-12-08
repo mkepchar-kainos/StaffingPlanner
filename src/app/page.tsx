@@ -1,10 +1,11 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { addWeeks, fmtDate, mondayOf, parseIso, toIso, weeksBetween, matchConsultants, hoursSummary, WEEK_HOURS, type WeekCell } from "@/lib/domain";
+import { addWeeks, fmtDate, mondayOf, parseIso, toIso, weeksBetween, matchConsultants, hoursSummary, suggestWeeklyHours, WEEK_HOURS, type WeekCell } from "@/lib/domain";
 import { loadAvailability, loadMatchInputs } from "@/lib/queries";
 import { byName, getData, skillNames } from "@/lib/store";
 import { saveAllocation } from "@/app/actions";
 import { ProjectPicker } from "@/components/ProjectPicker";
+import { AssignForm } from "@/components/AssignForm";
 import { Empty, ErrorBanner, HoursMeter, PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -39,15 +40,19 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
   const reqSkills = reqParam ?? (project ? skillNames(data, project.skillIds) : []);
   const fromS = isDate(one("from")) ? one("from")! : project ? project.startDate : toIso(mondayOf(new Date()));
   const toS = isDate(one("to")) ? one("to")! : project ? project.endDate : toIso(addWeeks(mondayOf(new Date()), 11));
-  const need = Math.max(0, Number(one("need")) || 20);
   const finding = one("find") !== undefined || !!project;
+
+  const staffedBy = (role: "LEAD" | "CONSULTANT") =>
+    project ? data.allocations.filter((a) => a.projectId === project.id && a.role === role).reduce((s, a) => s + a.hours, 0) : 0;
+  const leadSum = project ? hoursSummary(project.totalLeadHours, staffedBy("LEAD")) : null;
+  const consSum = project ? hoursSummary(project.totalConsultantHours, staffedBy("CONSULTANT")) : null;
 
   let results: ReturnType<typeof matchConsultants> = [];
   let matchWeeks: string[] = [];
-  if (finding && toS >= fromS) {
-    matchWeeks = weeksBetween(parseIso(fromS), parseIso(toS)).slice(0, 52).map(toIso);
-    results = matchConsultants(loadMatchInputs(matchWeeks), reqSkills, matchWeeks, need);
-  }
+  if (finding && toS >= fromS) matchWeeks = weeksBetween(parseIso(fromS), parseIso(toS)).slice(0, 52).map(toIso);
+  const leadNeed = leadSum ? suggestWeeklyHours(leadSum.remaining, matchWeeks.length) : 0;
+  const consNeed = consSum ? suggestWeeklyHours(consSum.remaining, matchWeeks.length) : 0;
+  if (matchWeeks.length) results = matchConsultants(loadMatchInputs(matchWeeks), reqSkills, matchWeeks, consNeed);
 
   const start = isDate(sp.start) ? mondayOf(parseIso(sp.start!)) : project ? mondayOf(parseIso(fromS)) : mondayOf(new Date());
   const count = Math.min(26, Math.max(4, Number(sp.weeks) || 12));
@@ -59,7 +64,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
 
   const matchState: Record<string, string> = {};
   if (project) matchState.project = project.id;
-  if (finding) { matchState.find = "1"; matchState.from = fromS; matchState.to = toS; matchState.need = String(need); }
+  if (finding) { matchState.find = "1"; matchState.from = fromS; matchState.to = toS; }
   const viewState = (s: Date) => ({ start: toIso(s), weeks: String(count), ...(skillFilter ? { skill: skillFilter } : {}) });
   const reqEntries: [string, string][] = reqSkills.map((s) => ["req", s]);
   const href = (view: Record<string, string>) => {
@@ -75,8 +80,6 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
       {extra.map(([k, v], i) => <input key={k + i} type="hidden" name={k} value={v} />)}
     </>
   );
-  const sum = (role: "LEAD" | "CONSULTANT", total: number) =>
-    project ? hoursSummary(total, data.allocations.filter((a) => a.projectId === project.id && a.role === role).reduce((s, a) => s + a.hours, 0)) : null;
 
   return (
     <>
@@ -92,14 +95,13 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
         <form className="space-y-4">
           {hidden(viewState(start))}
           <input type="hidden" name="find" value="1" />
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-3">
             <div className="md:col-span-1">
               <label className="label">Project (loads skills &amp; dates)</label>
               <ProjectPicker options={projects.map((p) => ({ id: p.id, label: `${p.name} (${p.client})` }))} defaultId={project?.id} />
             </div>
             <div><label className="label">From</label><input type="date" name="from" defaultValue={fromS} className="input" /></div>
             <div><label className="label">To</label><input type="date" name="to" defaultValue={toS} className="input" /></div>
-            <div><label className="label">Hours / week needed</label><input type="number" name="need" min={0} max={80} step={0.5} defaultValue={need} className="input" /></div>
           </div>
           <div>
             <label className="label">Required skills</label>
@@ -117,21 +119,27 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
         </form>
 
         {project && (
-          <div className="grid gap-5 md:grid-cols-2">
-            <HoursMeter label={`${project.name} – lead hours`} s={sum("LEAD", project.totalLeadHours)!} />
-            <HoursMeter label={`${project.name} – consultant hours`} s={sum("CONSULTANT", project.totalConsultantHours)!} />
-          </div>
+          <>
+            <div className="grid gap-5 md:grid-cols-2">
+              <HoursMeter label={`${project.name} – lead hours`} s={leadSum!} />
+              <HoursMeter label={`${project.name} – consultant hours`} s={consSum!} />
+            </div>
+            <p className="text-sm text-slate-600">
+              Suggested pace over {matchWeeks.length} {matchWeeks.length === 1 ? "week" : "weeks"} (remaining hours ÷ weeks):{" "}
+              <b>Lead {fmt(leadNeed)}h/wk</b> · <b>Consultant {fmt(consNeed)}h/wk</b>
+            </p>
+          </>
         )}
 
         {!finding ? (
-          <Empty>Pick a project or choose skills, dates and hours, then search.</Empty>
+          <Empty>Pick a project or choose skills and dates, then search.</Empty>
         ) : toS < fromS ? (
           <Empty>End date must be on/after start date.</Empty>
         ) : results.length === 0 ? (
           <Empty>No active consultants found.</Empty>
         ) : (
           <div className="space-y-3">
-            <p className="text-sm text-slate-500">{matchWeeks.length} weeks · need {need}h/wk · skills: {reqSkills.length ? reqSkills.join(", ") : "any"}{!project && " · select a project to assign"}</p>
+            <p className="text-sm text-slate-500">{matchWeeks.length} weeks · skills: {reqSkills.length ? reqSkills.join(", ") : "any"}{!project && " · select a project to assign and get hour suggestions"}</p>
             {results.map((r) => (
               <div key={r.id} className="rounded-lg border border-slate-200 p-3 dark:border-slate-700 flex flex-wrap items-center gap-4">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-lg font-bold text-white">{r.score}</div>
@@ -146,29 +154,29 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
                   <div>Avg free: <b>{fmt(r.avgAvailable)}h</b>/wk</div>
                   <div className="text-slate-500">Min free: {fmt(r.minAvailable)}h</div>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${r.fitsHours ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"}`}>
-                  {r.fitsHours ? "Fits every week" : "Over target in some weeks"}
-                </span>
+                {project ? (
+                  <div className="flex flex-col gap-1 text-xs font-semibold">
+                    {([["Lead", leadNeed], ["Consultant", consNeed]] as const).map(([label, h]) => {
+                      const ok = r.minAvailable >= h;
+                      return (
+                        <span key={label} className={`rounded-full px-3 py-1 ${ok ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"}`}>
+                          {label} {fmt(h)}h/wk: {ok ? "fits" : "over target some weeks"}
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : null}
                 {project && (
-                  <form action={saveAllocation} className="flex items-end gap-2">
-                    <input type="hidden" name="consultantId" value={r.id} />
-                    <input type="hidden" name="projectId" value={project.id} />
-                    <input type="hidden" name="from" value={fromS} />
-                    <input type="hidden" name="to" value={toS} />
-                    <input type="hidden" name="returnTo" value={returnTo} />
-                    <div>
-                      <label className="label">Role</label>
-                      <select name="role" defaultValue="CONSULTANT" className="input">
-                        <option value="CONSULTANT">Consultant</option>
-                        <option value="LEAD">Lead</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="label">Hrs/wk</label>
-                      <input type="number" name="hours" min={0} max={80} step={0.5} defaultValue={need} className="input w-20" />
-                    </div>
-                    <button className="btn">Assign</button>
-                  </form>
+                  <AssignForm
+                    action={saveAllocation}
+                    consultantId={r.id}
+                    projectId={project.id}
+                    from={fromS}
+                    to={toS}
+                    returnTo={returnTo}
+                    leadHours={leadNeed}
+                    consultantHours={consNeed}
+                  />
                 )}
               </div>
             ))}
