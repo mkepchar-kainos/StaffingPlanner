@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { addWeeks, mondayOf, parseIso, toIso, WEEK_HOURS, type WeekCell } from "@/lib/domain";
 import { loadAvailability } from "@/lib/queries";
@@ -82,7 +83,8 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.id} className="border-t border-slate-100 dark:border-slate-800">
+                <Fragment key={r.id}>
+                <tr className="border-t border-slate-200 dark:border-slate-700">
                   <td className="td sticky left-0 min-w-52 bg-white dark:bg-slate-900">
                     <Link href={`/consultants/${r.id}`} className="font-medium hover:text-indigo-600">{r.name}</Link>
                     <div className="text-xs text-slate-500">Target {r.target}% · {fmt((WEEK_HOURS * r.target) / 100)}h/wk</div>
@@ -99,12 +101,32 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
                     );
                   })}
                 </tr>
+                {r.projects.length === 0 && (
+                  <tr><td colSpan={weeks.length + 1} className="td pt-0 pl-6 text-xs text-slate-400">No projects in this range</td></tr>
+                )}
+                {r.projects.map((p) => (
+                  <tr key={p.id} className="text-xs">
+                    <td className="sticky left-0 bg-white py-1 pr-3 pl-6 dark:bg-slate-900">
+                      <Link href={`/projects/${p.id}`} className="hover:text-indigo-600">↳ {p.name}</Link>
+                      <span className="text-slate-500"> · {p.client}</span>
+                    </td>
+                    {weeks.map((w) => {
+                      const h = p.weekly[toIso(w)];
+                      return (
+                        <td key={toIso(w)} className="p-0.5 text-center">
+                          {h ? <span className="inline-block w-full rounded bg-indigo-100 py-1 font-medium text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300">{fmt(h)}h</span> : null}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+                </Fragment>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      <p className="mt-3 text-xs text-slate-500">Cells show hours available vs. each consultant&apos;s utilization target (negative = over target). Hover for project detail.</p>
+      <p className="mt-3 text-xs text-slate-500">Cells show hours available vs. each consultant&apos;s utilization target (negative = over target). Indented rows show each assigned project and its hours per week.</p>
     </>
   );
 }
