@@ -2,6 +2,8 @@ import Link from "next/link";
 import { byName, getData, skillNames } from "@/lib/store";
 import { PageHeader, Empty, HoursMeter } from "@/components/ui";
 import { hoursSummary } from "@/lib/domain";
+import { deleteProject } from "@/app/actions";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,7 @@ export default async function ProjectsPage() {
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full">
-            <thead><tr><th className="th">Project</th><th className="th">Dates</th><th className="th">Status</th><th className="th min-w-44">Lead hours</th><th className="th min-w-44">Consultant hours</th><th className="th">Required skills</th></tr></thead>
+            <thead><tr><th className="th">Project</th><th className="th">Dates</th><th className="th">Status</th><th className="th min-w-44">Lead hours</th><th className="th min-w-44">Consultant hours</th><th className="th">Required skills</th><th className="th">Actions</th></tr></thead>
             <tbody>
               {list.map((p) => (
                 <tr key={p.id} className="border-t border-slate-100 dark:border-slate-800">
@@ -30,6 +32,12 @@ export default async function ProjectsPage() {
                   <td className="td"><HoursMeter label="Lead" s={remaining(p.id, "LEAD", p.totalLeadHours)} /></td>
                   <td className="td"><HoursMeter label="Consultant" s={remaining(p.id, "CONSULTANT", p.totalConsultantHours)} /></td>
                   <td className="td"><div className="flex flex-wrap gap-1">{skillNames(d, p.skillIds).map((s) => <span key={s} className="chip">{s}</span>)}</div></td>
+                  <td className="td">
+                    <div className="flex items-center gap-2">
+                      <Link href={`/projects/${p.id}`} className="btn-ghost">Edit</Link>
+                      <ConfirmDelete action={deleteProject} id={p.id} message={`Delete "${p.name}" and all its staffing?`} />
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
