@@ -118,14 +118,24 @@ export async function saveAllocation(fd: FormData) {
   const weeks = weeksBetween(parseIso(a.from), parseIso(a.to)).map((w) => toIso(mondayOf(w)));
   mutate((d) => {
     const role = a.role ?? d.allocations.find((x) => x.consultantId === a.consultantId && x.projectId === a.projectId)?.role ?? "CONSULTANT";
+    const proj = d.projects.find((x) => x.id === a.projectId);
+    const total = proj ? (role === "LEAD" ? proj.totalLeadHours : proj.totalConsultantHours) : 0;
+    // Cap at the project's total for this role; trailing weeks get the remainder so nothing is over-allocated
+    let remaining = total > 0
+      ? total - d.allocations
+        .filter((x) => x.projectId === a.projectId && x.role === role && !(x.consultantId === a.consultantId && weeks.includes(x.weekStart)))
+        .reduce((s, x) => s + x.hours, 0)
+      : Infinity;
     for (const w of weeks) {
+      const hours = a.hours === 0 ? 0 : Math.round(Math.max(0, Math.min(a.hours, remaining)) * 100) / 100;
+      remaining -= hours;
       const i = d.allocations.findIndex((x) => x.consultantId === a.consultantId && x.projectId === a.projectId && x.weekStart === w);
-      if (a.hours === 0) {
+      if (hours === 0) {
         if (i >= 0) d.allocations.splice(i, 1);
       } else if (i >= 0) {
-        d.allocations[i].hours = a.hours;
+        d.allocations[i].hours = hours;
         d.allocations[i].role = role;
-      } else d.allocations.push({ id: newId(), consultantId: a.consultantId, projectId: a.projectId, weekStart: w, hours: a.hours, role });
+      } else d.allocations.push({ id: newId(), consultantId: a.consultantId, projectId: a.projectId, weekStart: w, hours, role });
     }
   });
   done(back);
