@@ -94,7 +94,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                         </div>
                         <div className="flex items-center gap-2">
                           <select name={`role_${e.id}`} defaultValue={e.role} className="input w-32 py-1"><option value="LEAD">Lead</option><option value="CONSULTANT">Consultant</option></select>
-                          <button type="submit" formAction={clearAllocations} name="consultantId" value={e.id} className="btn-danger">Remove</button>
+                          <button type="submit" form={`remove-${e.id}`} className="btn-danger">Remove</button>
                         </div>
                       </li>
                     ))}
@@ -102,6 +102,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                   <button className="btn mt-4">Save roles</button>
                 </form>
               )}
+              {[...byPerson.values()].map((e) => (
+                <form key={e.id} id={`remove-${e.id}`} action={clearAllocations}>
+                  <input type="hidden" name="projectId" value={p.id} />
+                  <input type="hidden" name="consultantId" value={e.id} />
+                </form>
+              ))}
             </div>
             <form action={deleteProject} className="card"><input type="hidden" name="id" value={p.id} /><button className="btn-danger">Delete project</button></form>
           </div>
