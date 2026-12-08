@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
-import { toIso } from "@/lib/domain";
-import { Empty, PageHeader } from "@/components/ui";
+import { byName, getData, skillNames } from "@/lib/store";
+import { PageHeader, Empty } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
-  const list = await prisma.project.findMany({ orderBy: { startDate: "asc" }, include: { skills: { include: { skill: true } } } });
+  const d = getData();
+  const list = [...d.projects].sort((a, b) => a.startDate.localeCompare(b.startDate) || byName(a, b));
   return (
     <>
       <PageHeader title="Projects">
@@ -22,9 +22,9 @@ export default async function ProjectsPage() {
               {list.map((p) => (
                 <tr key={p.id} className="border-t border-slate-100 dark:border-slate-800">
                   <td className="td"><Link href={`/projects/${p.id}`} className="font-medium hover:text-indigo-600">{p.name}</Link><div className="text-xs text-slate-500">{p.client}</div></td>
-                  <td className="td whitespace-nowrap">{toIso(p.startDate)} → {toIso(p.endDate)}</td>
+                  <td className="td whitespace-nowrap">{p.startDate} → {p.endDate}</td>
                   <td className="td">{p.status}</td>
-                  <td className="td"><div className="flex flex-wrap gap-1">{p.skills.map((s) => <span key={s.skillId} className="chip">{s.skill.name}</span>)}</div></td>
+                  <td className="td"><div className="flex flex-wrap gap-1">{skillNames(d, p.skillIds).map((s) => <span key={s} className="chip">{s}</span>)}</div></td>
                 </tr>
               ))}
             </tbody>

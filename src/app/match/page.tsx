@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
-import { addWeeks, mondayOf, parseIso, toIso, weeksBetween } from "@/lib/domain";
-import { matchConsultants } from "@/lib/domain";
+import { addWeeks, mondayOf, parseIso, toIso, weeksBetween, matchConsultants } from "@/lib/domain";
+import { byName, getData, skillNames } from "@/lib/store";
 import { loadMatchInputs } from "@/lib/queries";
 import { Empty, PageHeader } from "@/components/ui";
 
@@ -14,17 +13,16 @@ const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
 
 export default async function MatchPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const [projects, allSkills] = await Promise.all([
-    prisma.project.findMany({ orderBy: { startDate: "asc" }, include: { skills: { include: { skill: true } } } }),
-    prisma.skill.findMany({ orderBy: { name: "asc" } }),
-  ]);
+  const d = getData();
+  const projects = [...d.projects].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const allSkills = [...d.skills].sort(byName);
   const project = projects.find((p) => p.id === one(sp.project));
   const submitted = one(sp.run) !== undefined || !!project;
 
   const fromParams = sp.skill === undefined ? undefined : ([] as string[]).concat(sp.skill);
-  const skills = fromParams ?? project?.skills.map((s) => s.skill.name) ?? [];
-  const startS = isDate(one(sp.start)) ? one(sp.start)! : project ? toIso(project.startDate) : toIso(mondayOf(new Date()));
-  const endS = isDate(one(sp.end)) ? one(sp.end)! : project ? toIso(project.endDate) : toIso(addWeeks(mondayOf(new Date()), 11));
+  const skills = fromParams ?? (project ? skillNames(d, project.skillIds) : []);
+  const startS = isDate(one(sp.start)) ? one(sp.start)! : project ? project.startDate : toIso(mondayOf(new Date()));
+  const endS = isDate(one(sp.end)) ? one(sp.end)! : project ? project.endDate : toIso(addWeeks(mondayOf(new Date()), 11));
   const hours = Math.max(0, Number(one(sp.hours)) || 20);
 
   let results: ReturnType<typeof matchConsultants> = [];
@@ -32,7 +30,7 @@ export default async function MatchPage({ searchParams }: { searchParams: Promis
   if (submitted && endS >= startS) {
     const weeks = weeksBetween(parseIso(startS), parseIso(endS)).slice(0, 52);
     weekIsos = weeks.map(toIso);
-    results = matchConsultants(await loadMatchInputs(weeks), skills, weekIsos, hours);
+    results = matchConsultants(loadMatchInputs(weekIsos), skills, weekIsos, hours);
   }
 
   return (

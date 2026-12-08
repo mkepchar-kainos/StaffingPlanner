@@ -2,7 +2,7 @@
 
 Web app for staffing Workday integration consultants on Kainos implementation projects. It tracks each consultant's weekly hours forecast against their own utilization target (a % of a 40h week), shows availability for future projects, and matches consultants to projects by required skills.
 
-**Stack:** Next.js 15 (App Router, TypeScript), PostgreSQL + Prisma, Tailwind CSS, Vitest.
+**Stack:** Next.js 15 (App Router, TypeScript), Tailwind CSS, Vitest. Data is stored in a single JSON file (`data/db.json`) — no database server required.
 
 ## Features
 - **Availability** – consultants × weeks heatmap showing free hours vs. target (negative = over target), filterable by skill and date range; hover for project detail.
@@ -12,35 +12,29 @@ Web app for staffing Workday integration consultants on Kainos implementation pr
 
 Capacity per week = `40 × target%`. Available = capacity − allocated hours. Match score = 60% skill coverage + 40% average availability vs. hours needed.
 
-## Deploy (100% web, no local database)
-Host the app on Vercel with a cloud Postgres (e.g. Neon or Supabase, both have free tiers):
-1. Create a Postgres database and copy its connection string.
-2. In Vercel, import the `StaffingPlanner` GitHub repo and set the env var `DATABASE_URL` to that connection string (add `?sslmode=require` if the provider needs it).
-3. Deploy. `vercel-build` applies the migrations automatically; the app is then available at your Vercel URL.
-4. Optional sample data: run `npm run db:seed` once locally with `DATABASE_URL` pointed at the cloud database (this wipes existing data).
+## Run it
+Requires Node.js 20+.
 
-There is no authentication yet, so restrict access (e.g. Vercel password protection / SSO) before putting real data in.
-
-## Getting started (local)
-On Windows, run `.\start.ps1` — it starts the database and app and opens http://localhost:3000 in your browser. Manual steps:
+```powershell
+.\start.ps1        # Windows: installs deps if needed, starts the app, opens http://localhost:3000
+```
+or manually:
 ```bash
 npm install
-cp .env.example .env          # DATABASE_URL points to localhost:5433
-
-# Postgres: either Docker...
-docker compose up -d
-# ...or without Docker (keep running in its own terminal):
-npm run db:local
-
-npx prisma migrate deploy     # apply schema
-npm run db:seed               # optional sample data (wipes existing data!)
-npm run dev                   # http://localhost:3000
+npm run dev        # http://localhost:3000
 ```
 
+On first run an empty `data/db.json` is created with the default skills (Integration Lead, Integration Architect, Studio, Third Party Payroll, Benefits, Orchestrate, BIRT, Paradox, PSA, Financials, HCM). To load sample data instead: `npm run seed` (overwrites existing data).
+
+## Data file
+- Location: `data/db.json` (git-ignored). Override with the `DATA_FILE` env var.
+- Back it up by copying the file. Writes are atomic (temp file + rename).
+- Designed for one app instance. Put the file on shared storage only if a single server process uses it.
+
 ## Scripts
-`npm test` (unit tests for capacity/matching logic) · `npm run lint` · `npm run build`
+`npm test` (unit tests for capacity/matching logic) · `npm run lint` · `npm run build` · `npm run seed`
 
 ## Notes
 - No authentication in the MVP.
-- Skills are free-form tags managed on the Skills page (seeded with Integration Lead, Integration Architect, Studio, Third Party Payroll, Benefits, Orchestrate, BIRT, Paradox, PSA, Financials, HCM).
+- Skills are free-form tags managed on the Skills page.
 - PTO/holidays are not modelled yet.

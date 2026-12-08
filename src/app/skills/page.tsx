@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { byName, getData } from "@/lib/store";
 import { addSkill, deleteSkill } from "@/app/actions";
 import { ErrorBanner, PageHeader } from "@/components/ui";
 
@@ -6,7 +6,11 @@ export const dynamic = "force-dynamic";
 
 export default async function SkillsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  const skills = await prisma.skill.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { consultants: true, projects: true } } } });
+  const d = getData();
+  const skills = [...d.skills].sort(byName).map((s) => ({
+    ...s,
+    _count: { consultants: d.consultants.filter((c) => c.skillIds.includes(s.id)).length, projects: d.projects.filter((p) => p.skillIds.includes(s.id)).length },
+  }));
   return (
     <>
       <PageHeader title="Skills" />

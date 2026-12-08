@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { byName, getData, skillNames } from "@/lib/store";
 import { capacityHours } from "@/lib/domain";
 import { Empty, PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function ConsultantsPage() {
-  const list = await prisma.consultant.findMany({ orderBy: { name: "asc" }, include: { skills: { include: { skill: true } } } });
+  const d = getData();
+  const list = [...d.consultants].sort(byName);
   return (
     <>
       <PageHeader title="Consultants">
@@ -23,7 +24,7 @@ export default async function ConsultantsPage() {
                 <tr key={c.id} className="border-t border-slate-100 dark:border-slate-800">
                   <td className="td"><Link href={`/consultants/${c.id}`} className="font-medium hover:text-indigo-600">{c.name}</Link><div className="text-xs text-slate-500">{c.email}</div></td>
                   <td className="td">{c.utilizationTarget}% ({capacityHours(c.utilizationTarget)}h)</td>
-                  <td className="td"><div className="flex flex-wrap gap-1">{c.skills.map((s) => <span key={s.skillId} className="chip">{s.skill.name}</span>)}</div></td>
+                  <td className="td"><div className="flex flex-wrap gap-1">{skillNames(d, c.skillIds).map((s) => <span key={s} className="chip">{s}</span>)}</div></td>
                   <td className="td">{c.active ? "Active" : "Inactive"}</td>
                 </tr>
               ))}

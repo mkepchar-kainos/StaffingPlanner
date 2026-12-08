@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
 import { addWeeks, mondayOf, parseIso, toIso, WEEK_HOURS, type WeekCell } from "@/lib/domain";
 import { loadAvailability } from "@/lib/queries";
+import { byName, getData } from "@/lib/store";
 import { Empty, PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,8 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
   const count = Math.min(26, Math.max(4, Number(sp.weeks) || 12));
   const weeks = Array.from({ length: count }, (_, i) => addWeeks(start, i));
   const skillFilter = sp.skill ?? "";
-  const [rows, skills] = await Promise.all([loadAvailability(weeks), prisma.skill.findMany({ orderBy: { name: "asc" } })]);
+  const rows = loadAvailability(weeks.map(toIso));
+  const skills = [...getData().skills].sort(byName);
   const shown = skillFilter ? rows.filter((r) => r.skills.includes(skillFilter)) : rows;
   const qs = (s: Date) => `?start=${toIso(s)}&weeks=${count}${skillFilter ? `&skill=${encodeURIComponent(skillFilter)}` : ""}`;
 

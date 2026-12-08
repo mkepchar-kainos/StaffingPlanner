@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
-import { mondayOf, parseIso, weeksBetween } from "@/lib/domain";
+import { mutate, newId } from "@/lib/store";
+import { mondayOf, parseIso, toIso, weeksBetween } from "@/lib/domain";
 
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date");
 
@@ -40,32 +40,41 @@ function fail(path: string, error: unknown): never {
   redirect(`${path}${path.includes("?") ? "&" : "?"}error=${encodeURIComponent(msg)}`);
 }
 
+const done = (path: string): never => {
+  revalidatePath("/", "layout");
+  redirect(path);
+};
+
 export async function saveConsultant(fd: FormData) {
   const id = (fd.get("id") as string) || null;
   const back = id ? `/consultants/${id}` : "/consultants/new";
   const parsed = consultantSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) fail(back, parsed.error);
   const skillIds = fd.getAll("skills") as string[];
-  const data = { ...parsed.data!, active: fd.get("active") === "on" };
-  let savedId: string;
-  try {
+  const data = { ...parsed.data!, active: fd.get("active") === "on", skillIds };
+  const result = mutate((d) => {
+    if (d.consultants.some((c) => c.id !== id && c.email.toLowerCase() === data.email.toLowerCase())) return { error: "Email already in use" };
     if (id) {
-      await prisma.consultant.update({ where: { id }, data: { ...data, skills: { deleteMany: {}, create: skillIds.map((skillId) => ({ skillId })) } } });
-      savedId = id;
-    } else {
-      savedId = (await prisma.consultant.create({ data: { ...data, skills: { create: skillIds.map((skillId) => ({ skillId })) } } })).id;
+      const c = d.consultants.find((x) => x.id === id);
+      if (!c) return { error: "Consultant not found" };
+      Object.assign(c, data);
+      return { id };
     }
-  } catch (e) {
-    fail(back, (e as { code?: string }).code === "P2002" ? "Email already in use" : e);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/consultants/${savedId!}`);
+    const nid = newId();
+    d.consultants.push({ id: nid, ...data });
+    return { id: nid };
+  });
+  if ("error" in result) fail(back, result.error);
+  done(`/consultants/${result.id}`);
 }
 
 export async function deleteConsultant(fd: FormData) {
-  await prisma.consultant.delete({ where: { id: fd.get("id") as string } });
-  revalidatePath("/", "layout");
-  redirect("/consultants");
+  const id = fd.get("id") as string;
+  mutate((d) => {
+    d.consultants = d.consultants.filter((c) => c.id !== id);
+    d.allocations = d.allocations.filter((a) => a.consultantId !== id);
+  });
+  done("/consultants");
 }
 
 export async function saveProject(fd: FormData) {
@@ -74,57 +83,71 @@ export async function saveProject(fd: FormData) {
   const parsed = projectSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) fail(back, parsed.error);
   const p = parsed.data!;
-  const skillIds = fd.getAll("skills") as string[];
-  const data = { name: p.name, client: p.client, status: p.status, notes: p.notes || null, startDate: parseIso(p.startDate), endDate: parseIso(p.endDate) };
-  let savedId: string;
-  if (id) {
-    await prisma.project.update({ where: { id }, data: { ...data, skills: { deleteMany: {}, create: skillIds.map((skillId) => ({ skillId })) } } });
-    savedId = id;
-  } else {
-    savedId = (await prisma.project.create({ data: { ...data, skills: { create: skillIds.map((skillId) => ({ skillId })) } } })).id;
-  }
-  revalidatePath("/", "layout");
-  redirect(`/projects/${savedId}`);
+  const data = { name: p.name, client: p.client, status: p.status, notes: p.notes || null, startDate: p.startDate, endDate: p.endDate, skillIds: fd.getAll("skills") as string[] };
+  const savedId = mutate((d) => {
+    if (id) {
+      const x = d.projects.find((q) => q.id === id);
+      if (x) Object.assign(x, data);
+      return id;
+    }
+    const nid = newId();
+    d.projects.push({ id: nid, ...data });
+    return nid;
+  });
+  done(`/projects/${savedId}`);
 }
 
 export async function deleteProject(fd: FormData) {
-  await prisma.project.delete({ where: { id: fd.get("id") as string } });
-  revalidatePath("/", "layout");
-  redirect("/projects");
+  const id = fd.get("id") as string;
+  mutate((d) => {
+    d.projects = d.projects.filter((p) => p.id !== id);
+    d.allocations = d.allocations.filter((a) => a.projectId !== id);
+  });
+  done("/projects");
 }
 
 export async function saveAllocation(fd: FormData) {
-  const projectId = fd.get("projectId") as string;
-  const back = `/projects/${projectId}`;
+  const back = `/projects/${fd.get("projectId")}`;
   const parsed = allocationSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) fail(back, parsed.error);
   const a = parsed.data!;
-  for (const w of weeksBetween(parseIso(a.from), parseIso(a.to))) {
-    const key = { consultantId: a.consultantId, projectId: a.projectId, weekStart: mondayOf(w) };
-    if (a.hours === 0) await prisma.allocation.deleteMany({ where: key });
-    else await prisma.allocation.upsert({ where: { consultantId_projectId_weekStart: key }, create: { ...key, hours: a.hours }, update: { hours: a.hours } });
-  }
-  revalidatePath("/", "layout");
-  redirect(back);
+  const weeks = weeksBetween(parseIso(a.from), parseIso(a.to)).map((w) => toIso(mondayOf(w)));
+  mutate((d) => {
+    for (const w of weeks) {
+      const i = d.allocations.findIndex((x) => x.consultantId === a.consultantId && x.projectId === a.projectId && x.weekStart === w);
+      if (a.hours === 0) {
+        if (i >= 0) d.allocations.splice(i, 1);
+      } else if (i >= 0) d.allocations[i].hours = a.hours;
+      else d.allocations.push({ id: newId(), consultantId: a.consultantId, projectId: a.projectId, weekStart: w, hours: a.hours });
+    }
+  });
+  done(back);
 }
 
 export async function clearAllocations(fd: FormData) {
   const projectId = fd.get("projectId") as string;
-  await prisma.allocation.deleteMany({ where: { projectId, consultantId: fd.get("consultantId") as string } });
-  revalidatePath("/", "layout");
-  redirect(`/projects/${projectId}`);
+  const consultantId = fd.get("consultantId") as string;
+  mutate((d) => {
+    d.allocations = d.allocations.filter((a) => !(a.projectId === projectId && a.consultantId === consultantId));
+  });
+  done(`/projects/${projectId}`);
 }
 
 export async function addSkill(fd: FormData) {
   const name = String(fd.get("name") ?? "").trim();
   if (!name) fail("/skills", "Skill name is required");
-  await prisma.skill.upsert({ where: { name }, create: { name }, update: {} });
-  revalidatePath("/", "layout");
-  redirect("/skills");
+  mutate((d) => {
+    if (!d.skills.some((s) => s.name.toLowerCase() === name.toLowerCase())) d.skills.push({ id: newId(), name });
+  });
+  done("/skills");
 }
 
 export async function deleteSkill(fd: FormData) {
-  await prisma.skill.delete({ where: { id: fd.get("id") as string } });
-  revalidatePath("/", "layout");
-  redirect("/skills");
+  const id = fd.get("id") as string;
+  mutate((d) => {
+    d.skills = d.skills.filter((s) => s.id !== id);
+    for (const c of d.consultants) c.skillIds = c.skillIds.filter((s) => s !== id);
+    for (const p of d.projects) p.skillIds = p.skillIds.filter((s) => s !== id);
+  });
+  done("/skills");
 }

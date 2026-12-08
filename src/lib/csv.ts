@@ -1,7 +1,7 @@
 import Papa from "papaparse";
 import { z } from "zod";
-import { prisma } from "./db";
-import { mondayOf, parseIso } from "./domain";
+import { mutate, newId, type Data } from "./store";
+import { mondayOf, parseIso, toIso } from "./domain";
 
 export type ImportKind = "consultants" | "projects" | "allocations";
 
@@ -45,6 +45,14 @@ const allocationRow = z.object({
 
 const schemas = { consultants: consultantRow, projects: projectRow, allocations: allocationRow } as const;
 
+function skillId(d: Data, name: string) {
+  const found = d.skills.find((s) => s.name.toLowerCase() === name.toLowerCase());
+  if (found) return found.id;
+  const s = { id: newId(), name };
+  d.skills.push(s);
+  return s.id;
+}
+
 /** Validates all rows first; nothing is written unless every row is valid. */
 export async function importCsv(kind: ImportKind, text: string): Promise<ImportResult> {
   const parsed = Papa.parse<Record<string, string>>(text.trim(), { header: true, skipEmptyLines: true, transformHeader: (h) => h.trim().toLowerCase() });
@@ -58,41 +66,46 @@ export async function importCsv(kind: ImportKind, text: string): Promise<ImportR
   if (rows.length === 0 && errors.length === 0) errors.push("File has no data rows");
   if (errors.length) return { ok: false, imported: 0, errors };
 
-  const skillId = async (name: string) => (await prisma.skill.upsert({ where: { name }, create: { name }, update: {} })).id;
-
-  if (kind === "consultants") {
-    for (const r of rows as z.infer<typeof consultantRow>[]) {
-      const ids = await Promise.all(splitSkills(r.skills).map(skillId));
-      const data = { name: r.name, utilizationTarget: r.utilization_target };
-      await prisma.consultant.upsert({
-        where: { email: r.email },
-        create: { ...data, email: r.email, skills: { create: ids.map((id) => ({ skillId: id })) } },
-        update: { ...data, skills: { deleteMany: {}, create: ids.map((id) => ({ skillId: id })) } },
+  const failure = mutate((d): string[] | null => {
+    if (kind === "consultants") {
+      for (const r of rows as z.infer<typeof consultantRow>[]) {
+        const skillIds = splitSkills(r.skills).map((s) => skillId(d, s));
+        const data = { name: r.name, utilizationTarget: r.utilization_target, skillIds };
+        const existing = d.consultants.find((c) => c.email.toLowerCase() === r.email.toLowerCase());
+        if (existing) Object.assign(existing, data);
+        else d.consultants.push({ id: newId(), email: r.email, active: true, ...data });
+      }
+    } else if (kind === "projects") {
+      for (const r of rows as z.infer<typeof projectRow>[]) {
+        const skillIds = splitSkills(r.skills).map((s) => skillId(d, s));
+        const data = { client: r.client, status: r.status, startDate: r.start_date, endDate: r.end_date, skillIds };
+        const existing = d.projects.find((p) => p.name === r.name && p.client === r.client);
+        if (existing) Object.assign(existing, data);
+        else d.projects.push({ id: newId(), name: r.name, notes: null, ...data });
+      }
+    } else {
+      const list = rows as z.infer<typeof allocationRow>[];
+      const errs: string[] = [];
+      const cs = new Map(d.consultants.map((c) => [c.email.toLowerCase(), c.id]));
+      const ps = new Map(d.projects.map((p) => [p.name.toLowerCase(), p.id]));
+      list.forEach((r, i) => {
+        if (!cs.has(r.consultant_email.toLowerCase())) errs.push(`Row ${i + 2}: unknown consultant ${r.consultant_email}`);
+        if (!ps.has(r.project_name.toLowerCase())) errs.push(`Row ${i + 2}: unknown project ${r.project_name}`);
       });
+      if (errs.length) return errs;
+      for (const r of list) {
+        const consultantId = cs.get(r.consultant_email.toLowerCase())!;
+        const projectId = ps.get(r.project_name.toLowerCase())!;
+        const weekStart = toIso(mondayOf(parseIso(r.week_start)));
+        const i = d.allocations.findIndex((a) => a.consultantId === consultantId && a.projectId === projectId && a.weekStart === weekStart);
+        if (r.hours === 0) {
+          if (i >= 0) d.allocations.splice(i, 1);
+        } else if (i >= 0) d.allocations[i].hours = r.hours;
+        else d.allocations.push({ id: newId(), consultantId, projectId, weekStart, hours: r.hours });
+      }
     }
-  } else if (kind === "projects") {
-    for (const r of rows as z.infer<typeof projectRow>[]) {
-      const ids = await Promise.all(splitSkills(r.skills).map(skillId));
-      const data = { client: r.client, status: r.status, startDate: parseIso(r.start_date), endDate: parseIso(r.end_date) };
-      const existing = await prisma.project.findFirst({ where: { name: r.name, client: r.client } });
-      if (existing) await prisma.project.update({ where: { id: existing.id }, data: { ...data, skills: { deleteMany: {}, create: ids.map((id) => ({ skillId: id })) } } });
-      else await prisma.project.create({ data: { name: r.name, ...data, skills: { create: ids.map((id) => ({ skillId: id })) } } });
-    }
-  } else {
-    const [consultants, projects] = await Promise.all([prisma.consultant.findMany(), prisma.project.findMany()]);
-    const cByEmail = new Map(consultants.map((c) => [c.email.toLowerCase(), c.id]));
-    const pByName = new Map(projects.map((p) => [p.name.toLowerCase(), p.id]));
-    const list = rows as z.infer<typeof allocationRow>[];
-    list.forEach((r, i) => {
-      if (!cByEmail.has(r.consultant_email.toLowerCase())) errors.push(`Row ${i + 2}: unknown consultant ${r.consultant_email}`);
-      if (!pByName.has(r.project_name.toLowerCase())) errors.push(`Row ${i + 2}: unknown project ${r.project_name}`);
-    });
-    if (errors.length) return { ok: false, imported: 0, errors };
-    for (const r of list) {
-      const key = { consultantId: cByEmail.get(r.consultant_email.toLowerCase())!, projectId: pByName.get(r.project_name.toLowerCase())!, weekStart: mondayOf(parseIso(r.week_start)) };
-      if (r.hours === 0) await prisma.allocation.deleteMany({ where: key });
-      else await prisma.allocation.upsert({ where: { consultantId_projectId_weekStart: key }, create: { ...key, hours: r.hours }, update: { hours: r.hours } });
-    }
-  }
+    return null;
+  });
+  if (failure) return { ok: false, imported: 0, errors: failure };
   return { ok: true, imported: rows.length, errors: [] };
 }

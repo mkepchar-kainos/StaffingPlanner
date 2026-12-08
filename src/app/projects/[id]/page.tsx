@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { byName, getData } from "@/lib/store";
 import { clearAllocations, deleteProject, saveAllocation, saveProject } from "@/app/actions";
 import { ErrorBanner, PageHeader, SkillPicker } from "@/components/ui";
-import { toIso } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -11,18 +10,19 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const { id } = await params;
   const { error } = await searchParams;
   const isNew = id === "new";
-  const [skills, consultants, p] = await Promise.all([
-    prisma.skill.findMany({ orderBy: { name: "asc" } }),
-    prisma.consultant.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
-    isNew ? null : prisma.project.findUnique({ where: { id }, include: { skills: true, allocations: { include: { consultant: true }, orderBy: { weekStart: "asc" } } } }),
-  ]);
+  const d = getData();
+  const skills = [...d.skills].sort(byName);
+  const consultants = d.consultants.filter((c) => c.active).sort(byName);
+  const p = isNew ? null : d.projects.find((x) => x.id === id) ?? null;
   if (!isNew && !p) notFound();
 
   const byPerson = new Map<string, { id: string; name: string; weeks: { w: string; h: number }[] }>();
-  for (const a of p?.allocations ?? []) {
-    const e = byPerson.get(a.consultantId) ?? { id: a.consultantId, name: a.consultant.name, weeks: [] };
-    e.weeks.push({ w: toIso(a.weekStart), h: a.hours });
-    byPerson.set(a.consultantId, e);
+  for (const a of d.allocations.filter((x) => x.projectId === id).sort((x, y) => x.weekStart.localeCompare(y.weekStart))) {
+    const c = d.consultants.find((x) => x.id === a.consultantId);
+    if (!c) continue;
+    const e = byPerson.get(c.id) ?? { id: c.id, name: c.name, weeks: [] };
+    e.weeks.push({ w: a.weekStart, h: a.hours });
+    byPerson.set(c.id, e);
   }
 
   return (
@@ -37,14 +37,14 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <div className="grid grid-cols-2 gap-3">
             <div><label className="label">Name</label><input name="name" defaultValue={p?.name} required className="input" /></div>
             <div><label className="label">Client</label><input name="client" defaultValue={p?.client} required className="input" /></div>
-            <div><label className="label">Start</label><input type="date" name="startDate" defaultValue={p ? toIso(p.startDate) : ""} required className="input" /></div>
-            <div><label className="label">End</label><input type="date" name="endDate" defaultValue={p ? toIso(p.endDate) : ""} required className="input" /></div>
+            <div><label className="label">Start</label><input type="date" name="startDate" defaultValue={p?.startDate ?? ""} required className="input" /></div>
+            <div><label className="label">End</label><input type="date" name="endDate" defaultValue={p?.endDate ?? ""} required className="input" /></div>
             <div>
               <label className="label">Status</label>
               <select name="status" defaultValue={p?.status ?? "PIPELINE"} className="input"><option>PIPELINE</option><option>CONFIRMED</option><option>ACTIVE</option></select>
             </div>
           </div>
-          <div><label className="label">Required skills</label><SkillPicker all={skills} selected={p?.skills.map((s) => s.skillId) ?? []} /></div>
+          <div><label className="label">Required skills</label><SkillPicker all={skills} selected={p?.skillIds ?? []} /></div>
           <div><label className="label">Notes</label><textarea name="notes" defaultValue={p?.notes ?? ""} rows={3} className="input" /></div>
           <div className="flex gap-2"><button className="btn">Save</button><Link href="/projects" className="btn-ghost">Cancel</Link></div>
         </form>
@@ -59,8 +59,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <select name="consultantId" required className="input">{consultants.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
               </div>
               <div className="grid grid-cols-3 gap-3">
-                <div><label className="label">From</label><input type="date" name="from" defaultValue={toIso(p.startDate)} required className="input" /></div>
-                <div><label className="label">To</label><input type="date" name="to" defaultValue={toIso(p.endDate)} required className="input" /></div>
+                <div><label className="label">From</label><input type="date" name="from"                 defaultValue={p.startDate} required className="input" /></div>
+                                <div><label className="label">To</label><input type="date" name="to" defaultValue={p.endDate} required className="input" /></div>
                 <div><label className="label">Hours / week</label><input type="number" name="hours" min={0} max={80} step={0.5} defaultValue={20} required className="input" /></div>
               </div>
               <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks.</p>

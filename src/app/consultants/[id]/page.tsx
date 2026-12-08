@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { byName, getData } from "@/lib/store";
 import { deleteConsultant, saveConsultant } from "@/app/actions";
 import { ErrorBanner, PageHeader, SkillPicker } from "@/components/ui";
-import { toIso } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -11,23 +10,20 @@ export default async function ConsultantPage({ params, searchParams }: { params:
   const { id } = await params;
   const { error } = await searchParams;
   const isNew = id === "new";
-  const [skills, c] = await Promise.all([
-    prisma.skill.findMany({ orderBy: { name: "asc" } }),
-    isNew
-      ? null
-      : prisma.consultant.findUnique({
-          where: { id },
-          include: { skills: true, allocations: { include: { project: true }, orderBy: { weekStart: "asc" } } },
-        }),
-  ]);
+  const d = getData();
+  const skills = [...d.skills].sort(byName);
+  const c = isNew ? null : d.consultants.find((x) => x.id === id) ?? null;
   if (!isNew && !c) notFound();
 
-  const byProject = new Map<string, { id: string; name: string; client: string; from: Date; to: Date; hours: number[] }>();
-  for (const a of c?.allocations ?? []) {
-    const e = byProject.get(a.projectId) ?? { id: a.projectId, name: a.project.name, client: a.project.client, from: a.weekStart, to: a.weekStart, hours: [] };
+  const byProject = new Map<string, { id: string; name: string; client: string; from: string; to: string; hours: number[] }>();
+  const mine = d.allocations.filter((a) => a.consultantId === id).sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+  for (const a of mine) {
+    const p = d.projects.find((x) => x.id === a.projectId);
+    if (!p) continue;
+    const e = byProject.get(p.id) ?? { id: p.id, name: p.name, client: p.client, from: a.weekStart, to: a.weekStart, hours: [] };
     e.to = a.weekStart;
     e.hours.push(a.hours);
-    byProject.set(a.projectId, e);
+    byProject.set(p.id, e);
   }
 
   return (
@@ -43,7 +39,7 @@ export default async function ConsultantPage({ params, searchParams }: { params:
             <label className="label">Utilization target (% of 40h week)</label>
             <input name="utilizationTarget" type="number" min={0} max={100} defaultValue={c?.utilizationTarget ?? 80} required className="input w-32" />
           </div>
-          <div><label className="label">Skills</label><SkillPicker all={skills} selected={c?.skills.map((s) => s.skillId) ?? []} /></div>
+          <div><label className="label">Skills</label><SkillPicker all={skills} selected={c?.skillIds ?? []} /></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={c?.active ?? true} /> Active</label>
           <div className="flex gap-2"><button className="btn">Save</button><Link href="/consultants" className="btn-ghost">Cancel</Link></div>
         </form>
@@ -59,7 +55,7 @@ export default async function ConsultantPage({ params, searchParams }: { params:
                   {[...byProject.values()].map((p) => (
                     <li key={p.id} className="flex justify-between gap-2">
                       <Link href={`/projects/${p.id}`} className="font-medium hover:text-indigo-600">{p.name} <span className="font-normal text-slate-500">· {p.client}</span></Link>
-                      <span className="text-slate-500">{toIso(p.from)} → {toIso(p.to)} · avg {Math.round((p.hours.reduce((a, b) => a + b, 0) / p.hours.length) * 10) / 10}h/wk</span>
+                      <span className="text-slate-500">{p.from} → {p.to} · avg {Math.round((p.hours.reduce((a, b) => a + b, 0) / p.hours.length) * 10) / 10}h/wk</span>
                     </li>
                   ))}
                 </ul>
