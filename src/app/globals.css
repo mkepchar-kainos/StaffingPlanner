@@ -2,7 +2,8 @@
 
 :root {
   --background: #f0f0ed;
-  --foreground: #1c2347;
+  --foreground: #252d4f;
+  --kainos-gradient: linear-gradient(90deg, #004631 0.02%, #61a83f 27%, #61a83f 40%, #41679f 70%, #283583 100%);
 }
 
 @theme inline {
@@ -15,16 +16,37 @@
   --color-indigo-400: #5a70d6;
   --color-indigo-500: #3347c8;
   --color-indigo-600: #1b2db5;
-  --color-indigo-700: #16258f;
-  --color-indigo-800: #252d4f;
-  --color-indigo-900: #1c2347;
-  --color-indigo-950: #151a38;
+  --color-indigo-700: #283583;
+  --color-indigo-800: #2b357e;
+  --color-indigo-900: #252d4f;
+  --color-indigo-950: #1c2347;
+  /* Kainos neutrals (warm greys + navy) */
+  --color-slate-50: #f2f2f2;
+  --color-slate-100: #f0f0ed;
+  --color-slate-200: #dedede;
+  --color-slate-300: #cdcdcd;
+  --color-slate-400: #989898;
+  --color-slate-500: #70706f;
+  --color-slate-600: #575756;
+  --color-slate-700: #3c3c3c;
+  --color-slate-800: #252d4f;
+  --color-slate-900: #1c2347;
+  --color-slate-950: #121733;
+  /* Kainos green for "available" states */
+  --color-emerald-100: #e8f2df;
+  --color-emerald-300: #bfd046;
+  --color-emerald-500: #61a83f;
+  --color-emerald-600: #3f8a2b;
+  --color-emerald-800: #004631;
+  --color-emerald-950: #004631;
+  /* Kainos mid-blue for "at target" */
+  --color-sky-500: #41679f;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0e1226;
-    --foreground: #e5e7eb;
+    --background: #121733;
+    --foreground: #f0f0ed;
   }
 }
 
