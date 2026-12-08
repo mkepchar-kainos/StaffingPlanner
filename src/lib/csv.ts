@@ -18,6 +18,7 @@ export interface ImportResult {
 }
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD");
+const blankToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : typeof v === "string" ? v.trim().toUpperCase() : v);
 const splitSkills = (s: string | undefined) => (s ?? "").split(/[;|]/).map((x) => x.trim()).filter(Boolean);
 
 const consultantRow = z.object({
@@ -32,7 +33,7 @@ const projectRow = z
     client: z.string().trim().min(1),
     start_date: date,
     end_date: date,
-    status: z.enum(["PIPELINE", "CONFIRMED", "ACTIVE"]).default("PIPELINE"),
+    status: z.preprocess(blankToUndefined, z.enum(["PIPELINE", "CONFIRMED", "ACTIVE"]).default("PIPELINE")),
     total_lead_hours: z.coerce.number().min(0).default(0),
     total_consultant_hours: z.coerce.number().min(0).default(0),
     skills: z.string().optional(),
@@ -43,7 +44,7 @@ const allocationRow = z.object({
   project_name: z.string().trim().min(1),
   week_start: date,
   hours: z.coerce.number().min(0).max(80),
-  role: z.enum(["LEAD", "CONSULTANT"]).default("CONSULTANT"),
+  role: z.preprocess(blankToUndefined, z.enum(["LEAD", "CONSULTANT"]).default("CONSULTANT")),
 });
 
 const schemas = { consultants: consultantRow, projects: projectRow, allocations: allocationRow } as const;
