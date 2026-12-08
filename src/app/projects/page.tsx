@@ -11,6 +11,11 @@ export default async function ProjectsPage() {
   const d = getData();
   const list = [...d.projects].sort((a, b) => a.startDate.localeCompare(b.startDate) || byName(a, b));
   const allSkills = [...d.skills].sort(byName);
+  const assigned = (projectId: string) => {
+    const roles = new Map<string, string>();
+    for (const a of d.allocations) if (a.projectId === projectId && (roles.get(a.consultantId) !== "LEAD")) roles.set(a.consultantId, a.role);
+    return d.consultants.filter((c) => roles.has(c.id)).map((c) => ({ id: c.id, name: c.name, role: roles.get(c.id) })).sort(byName);
+  };
   const remaining = (id: string, role: "LEAD" | "CONSULTANT", total: number) =>
     hoursSummary(total, d.allocations.filter((a) => a.projectId === id && a.role === role).reduce((s, a) => s + a.hours, 0));
   return (
@@ -23,7 +28,7 @@ export default async function ProjectsPage() {
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full">
-            <thead><tr><th className="th">Project</th><th className="th">Start date</th><th className="th">End date</th><th className="th">Status</th><th className="th w-52">Lead hours</th><th className="th w-52">Consultant hours</th><th className="th w-72">Required skills</th><th className="th">Actions</th></tr></thead>
+            <thead><tr><th className="th">Project</th><th className="th">Start date</th><th className="th">End date</th><th className="th">Status</th><th className="th w-48">Assigned consultants</th><th className="th w-52">Lead hours</th><th className="th w-52">Consultant hours</th><th className="th w-72">Required skills</th><th className="th">Actions</th></tr></thead>
             <tbody>
               {list.map((p) => (
                 <tr key={p.id} className="border-t border-slate-100 dark:border-slate-800">
@@ -31,6 +36,13 @@ export default async function ProjectsPage() {
                   <td className="td whitespace-nowrap text-sm">                  {fmtDate(p.startDate)}</td>
                                     <td className="td whitespace-nowrap text-sm">{fmtDate(p.endDate)}</td>
                   <td className="td">{p.status}</td>
+                  <td className="td">
+                    <div className="flex flex-wrap gap-1">
+                      {assigned(p.id).length === 0 ? <span className="text-xs text-slate-400">None</span> : assigned(p.id).map((c) => (
+                        <Link key={c.id} href={`/consultants/${c.id}`} className="chip">{c.name}{c.role === "LEAD" ? " (Lead)" : ""}</Link>
+                      ))}
+                    </div>
+                  </td>
                   <td className="td"><HoursMeter s={remaining(p.id, "LEAD", p.totalLeadHours)} /></td>
                   <td className="td"><HoursMeter s={remaining(p.id, "CONSULTANT", p.totalConsultantHours)} /></td>
                   <td className="td">
