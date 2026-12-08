@@ -12,7 +12,16 @@ Web app for staffing Workday integration consultants on Kainos implementation pr
 
 Capacity per week = `40 × target%`. Available = capacity − allocated hours. Match score = 60% skill coverage + 40% average availability vs. hours needed.
 
-## Getting started
+## Deploy (100% web, no local database)
+Host the app on Vercel with a cloud Postgres (e.g. Neon or Supabase, both have free tiers):
+1. Create a Postgres database and copy its connection string.
+2. In Vercel, import the `StaffingPlanner` GitHub repo and set the env var `DATABASE_URL` to that connection string (add `?sslmode=require` if the provider needs it).
+3. Deploy. `vercel-build` applies the migrations automatically; the app is then available at your Vercel URL.
+4. Optional sample data: run `npm run db:seed` once locally with `DATABASE_URL` pointed at the cloud database (this wipes existing data).
+
+There is no authentication yet, so restrict access (e.g. Vercel password protection / SSO) before putting real data in.
+
+## Getting started (local)
 On Windows, run `.\start.ps1` — it starts the database and app and opens http://localhost:3000 in your browser. Manual steps:
 ```bash
 npm install
