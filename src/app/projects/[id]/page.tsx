@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { byName, getData } from "@/lib/store";
-import { clearAllocations, deleteProject, saveAllocation, saveProject } from "@/app/actions";
+import { clearAllocations, deleteProject, saveAllocation, saveProject, setAllocationRole } from "@/app/actions";
 import { ErrorBanner, HoursMeter, PageHeader, SkillPicker } from "@/components/ui";
 import { hoursSummary, fmtDate } from "@/lib/domain";
 
@@ -81,7 +81,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <div><label className="label">To</label><input type="date" name="to" defaultValue={p.endDate} required className="input" /></div>
                 <div><label className="label">Hours / week</label><input type="number" name="hours" min={0} max={80} step={0.5} defaultValue={20} required className="input" /></div>
               </div>
-              <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks. Lead and consultant hours are tracked separately above.</p>
+              <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks. To change only a role, use "Save role" in the Staffed consultants list. Lead and consultant hours are tracked separately above.</p>
               <button className="btn">Apply</button>
             </form>
 
@@ -96,7 +96,15 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                         <span className={`ml-2 ${e.role === "LEAD" ? "chip" : "chip-miss"}`}>{e.role === "LEAD" ? "Lead" : "Consultant"}</span>
                         <div className="text-slate-500">{fmtDate(e.weeks[0].w)} → {fmtDate(e.weeks[e.weeks.length - 1].w)} · {e.weeks.length} wks · avg {Math.round((e.weeks.reduce((s, x) => s + x.h, 0) / e.weeks.length) * 10) / 10}h/wk · {Math.round(e.weeks.reduce((s, x) => s + x.h, 0) * 10) / 10}h total</div>
                       </div>
-                      <form action={clearAllocations}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="consultantId" value={e.id} /><button className="btn-danger">Remove</button></form>
+                      <div className="flex flex-col items-end gap-2">
+                        <form action={setAllocationRole} className="flex items-center gap-1">
+                          <input type="hidden" name="projectId" value={p.id} />
+                          <input type="hidden" name="consultantId" value={e.id} />
+                          <select name="role" defaultValue={e.role} className="input w-32 py-1"><option value="LEAD">Lead</option><option value="CONSULTANT">Consultant</option></select>
+                          <button className="btn-ghost py-1">Save role</button>
+                        </form>
+                        <form action={clearAllocations}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="consultantId" value={e.id} /><button className="btn-danger">Remove</button></form>
+                      </div>
                     </li>
                   ))}
                 </ul>

@@ -130,6 +130,17 @@ export async function saveAllocation(fd: FormData) {
   done(back);
 }
 
+export async function setAllocationRole(fd: FormData) {
+  const projectId = fd.get("projectId") as string;
+  const consultantId = fd.get("consultantId") as string;
+  const role = z.enum(["LEAD", "CONSULTANT"]).safeParse(fd.get("role"));
+  if (!role.success) fail(`/projects/${projectId}`, role.error);
+  mutate((d) => {
+    for (const a of d.allocations) if (a.projectId === projectId && a.consultantId === consultantId) a.role = role.data!;
+  });
+  done(`/projects/${projectId}`);
+}
+
 export async function clearAllocations(fd: FormData) {
   const projectId = fd.get("projectId") as string;
   const consultantId = fd.get("consultantId") as string;
