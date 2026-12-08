@@ -4,6 +4,7 @@ import { addWeeks, fmtDate, mondayOf, parseIso, toIso, weeksBetween, matchConsul
 import { loadAvailability, loadMatchInputs } from "@/lib/queries";
 import { byName, getData, skillNames } from "@/lib/store";
 import { saveAllocation } from "@/app/actions";
+import { ProjectPicker } from "@/components/ProjectPicker";
 import { Empty, ErrorBanner, HoursMeter, PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -94,10 +95,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
           <div className="grid gap-3 md:grid-cols-4">
             <div className="md:col-span-1">
               <label className="label">Project (loads skills &amp; dates)</label>
-              <select name="project" defaultValue={project?.id ?? ""} className="input">
-                <option value="">— none —</option>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.client})</option>)}
-              </select>
+              <ProjectPicker options={projects.map((p) => ({ id: p.id, label: `${p.name} (${p.client})` }))} defaultId={project?.id} />
             </div>
             <div><label className="label">From</label><input type="date" name="from" defaultValue={fromS} className="input" /></div>
             <div><label className="label">To</label><input type="date" name="to" defaultValue={toS} className="input" /></div>
