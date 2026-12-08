@@ -124,24 +124,26 @@ export default async function MatchPage({ searchParams }: { searchParams: Promis
                   </div>
                 ) : null}
                 {project && (
-                  <AssignForm
-                    action={saveAllocation}
-                    consultantId={r.id}
-                    projectId={project.id}
-                    from={fromS}
-                    to={toS}
-                    returnTo={returnTo}
-                    leadHours={leadNeed}
-                    consultantHours={consNeed}
-                  />
-                )}
-                {project && data.allocations.some((x) => x.projectId === project.id && x.consultantId === r.id) && (
-                  <form action={clearAllocations}>
-                    <input type="hidden" name="projectId" value={project.id} />
-                    <input type="hidden" name="consultantId" value={r.id} />
-                    <input type="hidden" name="returnTo" value={returnTo} />
-                    <button className="btn-danger">Remove</button>
-                  </form>
+                  <div className="flex items-end gap-2">
+                    <AssignForm
+                      action={saveAllocation}
+                      consultantId={r.id}
+                      projectId={project.id}
+                      from={fromS}
+                      to={toS}
+                      returnTo={returnTo}
+                      leadHours={leadNeed}
+                      consultantHours={consNeed}
+                    />
+                    {data.allocations.some((x) => x.projectId === project.id && x.consultantId === r.id) && (
+                      <form action={clearAllocations}>
+                        <input type="hidden" name="projectId" value={project.id} />
+                        <input type="hidden" name="consultantId" value={r.id} />
+                        <input type="hidden" name="returnTo" value={returnTo} />
+                        <button className="btn-danger">Remove</button>
+                      </form>
+                    )}
+                  </div>
                 )}
               </div>
             ))}
