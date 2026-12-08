@@ -18,7 +18,7 @@ const COLORS = {
 function cellColor(c: WeekCell) {
   if (c.status === "over") return COLORS.over;
   if (c.status === "on") return COLORS.on;
-  return c.available >= 16 ? COLORS.lots : COLORS.free;
+  return c.available >= 10 ? COLORS.lots : COLORS.free;
 }
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
@@ -197,7 +197,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
         </div>
         <button className="btn">Apply</button>
         <div className="ml-auto flex flex-wrap items-center gap-2 text-xs">
-          <span className={`rounded px-2 py-1 ${COLORS.lots}`}>16h+ free</span>
+          <span className={`rounded px-2 py-1 ${COLORS.lots}`}>10h+ free</span>
           <span className={`rounded px-2 py-1 ${COLORS.free}`}>Some free</span>
           <span className={`rounded px-2 py-1 ${COLORS.on}`}>At target</span>
           <span className={`rounded px-2 py-1 ${COLORS.over}`}>Over target</span>
