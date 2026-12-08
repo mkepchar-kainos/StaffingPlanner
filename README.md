@@ -13,6 +13,7 @@ Web app for staffing Workday integration consultants on Kainos implementation pr
 Capacity per week = `40 × target%`. Available = capacity − allocated hours. Match score = 60% skill coverage + 40% average availability vs. hours needed.
 
 ## Getting started
+On Windows, run `.\start.ps1` — it starts the database and app and opens http://localhost:3000 in your browser. Manual steps:
 ```bash
 npm install
 cp .env.example .env          # DATABASE_URL points to localhost:5433
