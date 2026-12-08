@@ -22,7 +22,7 @@ export default async function ProjectsPage() {
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full">
-            <thead><tr><th className="th">Project</th><th className="th">Dates</th><th className="th">Status</th><th className="th min-w-44">Lead hours</th><th className="th min-w-44">Consultant hours</th><th className="th">Required skills</th><th className="th">Actions</th></tr></thead>
+            <thead><tr><th className="th">Project</th><th className="th">Dates</th><th className="th">Status</th><th className="th min-w-72">Lead hours</th><th className="th min-w-72">Consultant hours</th><th className="th">Required skills</th><th className="th">Actions</th></tr></thead>
             <tbody>
               {list.map((p) => (
                 <tr key={p.id} className="border-t border-slate-100 dark:border-slate-800">
