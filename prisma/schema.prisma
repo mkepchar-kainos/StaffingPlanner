@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Consultant {
+  id                String            @id @default(cuid())
+  name              String
+  email             String            @unique
+  // Target utilization as a percentage of a 40 hour week (e.g. 85 = 34h)
+  utilizationTarget Int               @default(80)
+  active            Boolean           @default(true)
+  skills            ConsultantSkill[]
+  allocations       Allocation[]
+}
+
+model Skill {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  consultants ConsultantSkill[]
+  projects    ProjectSkill[]
+}
+
+model ConsultantSkill {
+  consultantId String
+  skillId      String
+  consultant   Consultant @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  skill        Skill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([consultantId, skillId])
+}
+
+model Project {
+  id          String         @id @default(cuid())
+  name        String
+  client      String
+  startDate   DateTime       @db.Date
+  endDate     DateTime       @db.Date
+  status      String         @default("PIPELINE") // PIPELINE | CONFIRMED | ACTIVE
+  notes       String?
+  skills      ProjectSkill[]
+  allocations Allocation[]
+}
+
+model ProjectSkill {
+  projectId String
+  skillId   String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  skill     Skill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, skillId])
+}
+
+model Allocation {
+  id           String     @id @default(cuid())
+  consultantId String
+  projectId    String
+  weekStart    DateTime   @db.Date // Monday of the week (UTC)
+  hours        Float
+  consultant   Consultant @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([consultantId, projectId, weekStart])
+  @@index([weekStart])
+}
