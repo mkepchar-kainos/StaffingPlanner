@@ -81,7 +81,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <div><label className="label">To</label><input type="date" name="to" defaultValue={p.endDate} required className="input" /></div>
                 <div><label className="label">Hours / week</label><input type="number" name="hours" min={0} max={80} step={0.5} defaultValue={20} required className="input" /></div>
               </div>
-              <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks. To change only a role, use "Save role" in the Staffed consultants list. Lead and consultant hours are tracked separately above.</p>
+              <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks. To change only a role, use &quot;Save role&quot; in the Staffed consultants list. Lead and consultant hours are tracked separately above.</p>
               <button className="btn">Apply</button>
             </form>
 
