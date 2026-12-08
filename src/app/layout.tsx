@@ -9,7 +9,6 @@ export const metadata: Metadata = {
 
 const nav = [
   ["/", "Availability"],
-  ["/match", "Find consultants"],
   ["/consultants", "Consultants"],
   ["/projects", "Projects"],
   ["/skills", "Skills"],

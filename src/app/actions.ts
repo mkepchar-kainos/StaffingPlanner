@@ -110,7 +110,8 @@ export async function deleteProject(fd: FormData) {
 }
 
 export async function saveAllocation(fd: FormData) {
-  const back = `/projects/${fd.get("projectId")}`;
+  const rt = fd.get("returnTo");
+  const back = typeof rt === "string" && /^\/(?![/\\])/.test(rt) ? rt : `/projects/${fd.get("projectId")}`;
   const parsed = allocationSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) fail(back, parsed.error);
   const a = parsed.data!;
