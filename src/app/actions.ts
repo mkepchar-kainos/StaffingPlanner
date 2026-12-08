@@ -130,13 +130,20 @@ export async function saveAllocation(fd: FormData) {
   done(back);
 }
 
-export async function setAllocationRole(fd: FormData) {
+export async function setProjectRoles(fd: FormData) {
   const projectId = fd.get("projectId") as string;
-  const consultantId = fd.get("consultantId") as string;
-  const role = z.enum(["LEAD", "CONSULTANT"]).safeParse(fd.get("role"));
-  if (!role.success) fail(`/projects/${projectId}`, role.error);
+  const roles = new Map<string, "LEAD" | "CONSULTANT">();
+  for (const [k, v] of fd.entries()) {
+    if (!k.startsWith("role_")) continue;
+    const r = z.enum(["LEAD", "CONSULTANT"]).safeParse(v);
+    if (!r.success) fail(`/projects/${projectId}`, r.error);
+    roles.set(k.slice(5), r.data!);
+  }
   mutate((d) => {
-    for (const a of d.allocations) if (a.projectId === projectId && a.consultantId === consultantId) a.role = role.data!;
+    for (const a of d.allocations) {
+      const r = a.projectId === projectId ? roles.get(a.consultantId) : undefined;
+      if (r) a.role = r;
+    }
   });
   done(`/projects/${projectId}`);
 }

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { byName, getData } from "@/lib/store";
-import { clearAllocations, deleteProject, saveAllocation, saveProject, setAllocationRole } from "@/app/actions";
+import { clearAllocations, deleteProject, saveAllocation, saveProject, setProjectRoles } from "@/app/actions";
 import { ErrorBanner, HoursMeter, PageHeader, SkillPicker } from "@/components/ui";
 import { hoursSummary, fmtDate } from "@/lib/domain";
 
@@ -81,33 +81,32 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <div><label className="label">To</label><input type="date" name="to" defaultValue={p.endDate} required className="input" /></div>
                 <div><label className="label">Hours / week</label><input type="number" name="hours" min={0} max={80} step={0.5} defaultValue={20} required className="input" /></div>
               </div>
-              <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks. To change only a role, use &quot;Save role&quot; in the Staffed consultants list. Lead and consultant hours are tracked separately above.</p>
+              <p className="text-xs text-slate-500">Applies to each week in the range. Use 0 hours to remove those weeks. To change only a role, use &quot;Save roles&quot; in the Staffed consultants list. Lead and consultant hours are tracked separately above.</p>
               <button className="btn">Apply</button>
             </form>
 
             <div className="card">
               <h2 className="mb-3 font-semibold">Staffed consultants</h2>
               {byPerson.size === 0 ? <p className="text-sm text-slate-500">Nobody staffed yet.</p> : (
-                <ul className="space-y-3 text-sm">
-                  {[...byPerson.values()].map((e) => (
-                    <li key={e.id} className="flex items-start justify-between gap-2">
-                      <div>
-                        <Link href={`/consultants/${e.id}`} className="font-medium hover:text-indigo-600">{e.name}</Link>
-                        <span className={`ml-2 ${e.role === "LEAD" ? "chip" : "chip-miss"}`}>{e.role === "LEAD" ? "Lead" : "Consultant"}</span>
-                        <div className="text-slate-500">{fmtDate(e.weeks[0].w)} → {fmtDate(e.weeks[e.weeks.length - 1].w)} · {e.weeks.length} wks · avg {Math.round((e.weeks.reduce((s, x) => s + x.h, 0) / e.weeks.length) * 10) / 10}h/wk · {Math.round(e.weeks.reduce((s, x) => s + x.h, 0) * 10) / 10}h total</div>
-                      </div>
-                      <div className="flex flex-col items-end gap-2">
-                        <form action={setAllocationRole} className="flex items-center gap-1">
-                          <input type="hidden" name="projectId" value={p.id} />
-                          <input type="hidden" name="consultantId" value={e.id} />
-                          <select name="role" defaultValue={e.role} className="input w-32 py-1"><option value="LEAD">Lead</option><option value="CONSULTANT">Consultant</option></select>
-                          <button className="btn-ghost py-1">Save role</button>
-                        </form>
-                        <form action={clearAllocations}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="consultantId" value={e.id} /><button className="btn-danger">Remove</button></form>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <form action={setProjectRoles}>
+                  <input type="hidden" name="projectId" value={p.id} />
+                  <ul className="space-y-3 text-sm">
+                    {[...byPerson.values()].map((e) => (
+                      <li key={e.id} className="flex items-start justify-between gap-2">
+                        <div>
+                          <Link href={`/consultants/${e.id}`} className="font-medium hover:text-indigo-600">{e.name}</Link>
+                          <span className={`ml-2 ${e.role === "LEAD" ? "chip" : "chip-miss"}`}>{e.role === "LEAD" ? "Lead" : "Consultant"}</span>
+                          <div className="text-slate-500">{fmtDate(e.weeks[0].w)} → {fmtDate(e.weeks[e.weeks.length - 1].w)} · {e.weeks.length} wks · avg {Math.round((e.weeks.reduce((s, x) => s + x.h, 0) / e.weeks.length) * 10) / 10}h/wk · {Math.round(e.weeks.reduce((s, x) => s + x.h, 0) * 10) / 10}h total</div>
+                        </div>
+                        <div className="flex flex-col items-end gap-2">
+                          <select name={`role_${e.id}`} defaultValue={e.role} className="input w-32 py-1"><option value="LEAD">Lead</option><option value="CONSULTANT">Consultant</option></select>
+                          <button type="submit" formAction={clearAllocations} name="consultantId" value={e.id} className="btn-danger">Remove</button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <button className="btn mt-4">Save roles</button>
+                </form>
               )}
             </div>
             <form action={deleteProject} className="card"><input type="hidden" name="id" value={p.id} /><button className="btn-danger">Delete project</button></form>
