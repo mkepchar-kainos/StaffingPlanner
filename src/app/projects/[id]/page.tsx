@@ -98,7 +98,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                           <span className={`ml-2 ${e.role === "LEAD" ? "chip" : "chip-miss"}`}>{e.role === "LEAD" ? "Lead" : "Consultant"}</span>
                           <div className="text-slate-500">{fmtDate(e.weeks[0].w)} → {fmtDate(e.weeks[e.weeks.length - 1].w)} · {e.weeks.length} wks · avg {Math.round((e.weeks.reduce((s, x) => s + x.h, 0) / e.weeks.length) * 10) / 10}h/wk · {Math.round(e.weeks.reduce((s, x) => s + x.h, 0) * 10) / 10}h total</div>
                         </div>
-                        <div className="flex flex-col items-end gap-2">
+                        <div className="flex items-center gap-2">
                           <select name={`role_${e.id}`} defaultValue={e.role} className="input w-32 py-1"><option value="LEAD">Lead</option><option value="CONSULTANT">Consultant</option></select>
                           <button type="submit" formAction={clearAllocations} name="consultantId" value={e.id} className="btn-danger">Remove</button>
                         </div>
