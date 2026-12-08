@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { byName, getData, skillNames } from "@/lib/store";
+import { byName, getData } from "@/lib/store";
 import { PageHeader, Empty, HoursMeter } from "@/components/ui";
 import { hoursSummary } from "@/lib/domain";
 import { deleteProject } from "@/app/actions";
@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function ProjectsPage() {
   const d = getData();
   const list = [...d.projects].sort((a, b) => a.startDate.localeCompare(b.startDate) || byName(a, b));
+  const allSkills = [...d.skills].sort(byName);
   const remaining = (id: string, role: "LEAD" | "CONSULTANT", total: number) =>
     hoursSummary(total, d.allocations.filter((a) => a.projectId === id && a.role === role).reduce((s, a) => s + a.hours, 0));
   return (
@@ -31,7 +32,13 @@ export default async function ProjectsPage() {
                   <td className="td">{p.status}</td>
                   <td className="td"><HoursMeter label="Lead" s={remaining(p.id, "LEAD", p.totalLeadHours)} /></td>
                   <td className="td"><HoursMeter label="Consultant" s={remaining(p.id, "CONSULTANT", p.totalConsultantHours)} /></td>
-                  <td className="td"><div className="flex flex-wrap gap-1">{skillNames(d, p.skillIds).map((s) => <span key={s} className="chip">{s}</span>)}</div></td>
+                  <td className="td min-w-64">
+                    <div className="flex flex-wrap gap-1">
+                      {allSkills.map((s) => p.skillIds.includes(s.id)
+                        ? <span key={s.id} className="chip font-semibold">{s.name}</span>
+                        : <span key={s.id} className="rounded-full border border-slate-200 px-2 py-0.5 text-xs text-slate-400 opacity-60 dark:border-slate-700">{s.name}</span>)}
+                    </div>
+                  </td>
                   <td className="td">
                     <div className="flex items-center gap-2">
                       <Link href={`/projects/${p.id}`} className="btn-ghost">Edit</Link>
