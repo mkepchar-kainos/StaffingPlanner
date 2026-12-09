@@ -33,7 +33,7 @@ export default async function MatchPage({ searchParams }: { searchParams: Promis
 
   let results: ReturnType<typeof matchConsultants> = [];
   let matchWeeks: string[] = [];
-  if (finding && toS >= fromS) matchWeeks = weeksBetween(parseIso(fromS), parseIso(toS)).slice(0, 52).map(toIso);
+  if (finding && toS >= fromS) matchWeeks = weeksBetween(parseIso(fromS), parseIso(toS)).slice(0, 156).map(toIso);
   const leadNeed = leadSum ? suggestWeeklyHours(leadSum.remaining, matchWeeks.length) : 0;
   const consNeed = consSum ? suggestWeeklyHours(consSum.remaining, matchWeeks.length) : 0;
   if (matchWeeks.length) results = matchConsultants(loadMatchInputs(matchWeeks), reqSkills, matchWeeks, consNeed);
@@ -55,7 +55,7 @@ export default async function MatchPage({ searchParams }: { searchParams: Promis
           <div className="grid gap-3 md:grid-cols-3">
             <div className="md:col-span-1">
               <label className="label">Project (loads skills &amp; dates)</label>
-              <ProjectPicker options={projects.map((p) => ({ id: p.id, label: `${p.name} (${p.client})` }))} defaultId={project?.id} />
+              <ProjectPicker options={projects.map((p) => ({ id: p.id, label: `${p.name} (${p.client})`, start: p.startDate, end: p.endDate }))} defaultId={project?.id} />
             </div>
             <div><label className="label">From</label><input type="date" name="from" defaultValue={fromS} className="input" /></div>
             <div><label className="label">To</label><input type="date" name="to" defaultValue={toS} className="input" /></div>
