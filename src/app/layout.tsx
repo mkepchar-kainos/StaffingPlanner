@@ -19,8 +19,8 @@ const nav = [
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className="antialiased">
+    <html lang="en" suppressHydrationWarning>
+      <body className="antialiased" suppressHydrationWarning>
         <header className="sticky top-0 z-10 bg-white">
           <nav className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-2">
             <Link href="/" className="mr-4 flex items-center gap-3">

@@ -32,7 +32,7 @@ export function AssignForm({ action, consultantId, projectId, from, to, returnTo
       <input type="hidden" name="returnTo" value={returnTo} />
       <div>
         <label className="label">Role</label>
-        <select name="role" value={role} onChange={(e) => changeRole(e.target.value as "LEAD" | "CONSULTANT")} className="input">
+        <select name="role" value={role} suppressHydrationWarning onChange={(e) => changeRole(e.target.value as "LEAD" | "CONSULTANT")} className="input">
           <option value="CONSULTANT">Consultant</option>
           <option value="LEAD">Lead</option>
         </select>
@@ -48,6 +48,7 @@ export function AssignForm({ action, consultantId, projectId, from, to, returnTo
           value={hours}
           onChange={(e) => { setHours(e.target.value); setEdited(true); }}
           className="input w-20"
+          suppressHydrationWarning
         />
       </div>
       <button className="btn">Assign</button>

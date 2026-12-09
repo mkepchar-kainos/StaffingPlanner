@@ -18,6 +18,7 @@ export function ProjectPicker({ options, defaultId }: { options: Opt[]; defaultI
         placeholder="Type to search or pick a project…"
         className="input"
         autoComplete="off"
+        suppressHydrationWarning
       />
       <datalist id="project-options">
         {options.map((o) => <option key={o.id} value={o.label} />)}
