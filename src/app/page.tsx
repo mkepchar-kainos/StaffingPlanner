@@ -3,7 +3,8 @@ import Link from "next/link";
 import { addWeeks, fmtDate, mondayOf, parseIso, toIso, WEEK_HOURS, type WeekCell } from "@/lib/domain";
 import { loadAvailability } from "@/lib/queries";
 import { byName, getData } from "@/lib/store";
-import { Empty, PageHeader } from "@/components/ui";
+import { uploadForecast } from "@/app/forecast-actions";
+import { Empty, ErrorBanner, PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,22 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
         <Link href={qs(mondayOf(new Date()))} className="btn-ghost">Today</Link>
         <Link href={qs(addWeeks(start, 4))} className="btn-ghost">4 wks →</Link>
       </PageHeader>
+      <ErrorBanner error={one("error")} />
 
+      <form action={uploadForecast} className="card mb-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label className="label">Import Workday project forecast (.xlsx)</label>
+          <input type="file" name="file" accept=".xlsx" required className="input" />
+        </div>
+        <button className="btn">Upload &amp; review</button>
+        <p className="ml-auto text-xs text-slate-500">
+          {data.pendingForecast ? <Link href="/forecast-import" className="font-semibold text-indigo-600 underline">Finish reviewing {data.pendingForecast.filename}</Link> : null}
+          {data.pendingForecast && data.forecastImport ? " · " : null}
+          {data.forecastImport
+            ? `Last import: ${data.forecastImport.filename} · ${new Date(data.forecastImport.importedAt).toLocaleString()} · weeks ${fmtDate(data.forecastImport.from)} → ${fmtDate(data.forecastImport.to)}`
+            : !data.pendingForecast && "No forecast imported yet"}
+        </p>
+      </form>
       <form className="card mb-4 flex flex-wrap items-end gap-3">
         <div>
           <label className="label">Start week</label>
@@ -112,9 +128,36 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
                     );
                   })}
                 </tr>
-                {r.projects.length === 0 && (
+                {r.projects.length === 0 && r.forecastProjects.length === 0 && (
                   <tr><td colSpan={weeks.length + 1} className="td pt-0 pl-6 text-xs text-slate-400">No projects in this range</td></tr>
                 )}
+                {Object.keys(r.leave).length > 0 && (
+                  <tr className="text-xs">
+                    <td className="sticky left-0 bg-white py-1 pr-3 pl-6 text-slate-500 dark:bg-slate-900">↳ Time off / holidays</td>
+                    {weeks.map((w) => {
+                      const l = r.leave[toIso(w)];
+                      const h = l ? l.timeOff + l.holidays : 0;
+                      return (
+                        <td key={toIso(w)} className="p-0.5 text-center" title={l ? `Time off ${fmt(l.timeOff)}h · Holidays ${fmt(l.holidays)}h` : undefined}>
+                          {h ? <span className="inline-block w-full rounded bg-slate-200 py-1 font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200">{fmt(h)}h</span> : null}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                )}
+                {r.forecastProjects.map((p) => (
+                  <tr key={`f-${p.name}`} className="text-xs">
+                    <td className="sticky left-0 bg-white py-1 pr-3 pl-6 text-slate-600 dark:bg-slate-900" title="Imported forecast (view only)">↳ {p.name}</td>
+                    {weeks.map((w) => {
+                      const h = p.weekly[toIso(w)];
+                      return (
+                        <td key={toIso(w)} className="p-0.5 text-center">
+                          {h ? <span className="inline-block w-full rounded bg-sky-100 py-1 font-medium text-sky-900 dark:bg-sky-950 dark:text-sky-200">{fmt(h)}h</span> : null}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
                 {r.projects.map((p) => (
                   <tr key={p.id} className="text-xs">
                     <td className="sticky left-0 bg-white py-1 pr-3 pl-6 dark:bg-slate-900">

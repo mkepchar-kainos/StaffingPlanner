@@ -36,11 +36,42 @@ export interface Allocation {
   hours: number;
   role: Role;
 }
+/** One consultant-week from an imported Workday forecast; project names are display-only. */
+export interface ForecastWeek {
+  consultantId: string;
+  weekStart: string;
+  forecast: number;
+  timeOff: number;
+  holidays: number;
+  /** capacity net of time off and holidays, derived from the file's Available Time */
+  capacity: number;
+  projects: { name: string; hours: number }[];
+}
+export interface ForecastImportInfo {
+  importedAt: string;
+  filename: string;
+  from: string;
+  to: string;
+  workers: number;
+}
+export interface PendingForecast {
+  filename: string;
+  uploadedAt: string;
+  workers: import("./forecast").ParsedWorker[];
+  weeks: string[];
+}
 export interface Data {
   consultants: Consultant[];
   skills: Skill[];
   projects: Project[];
   allocations: Allocation[];
+  forecasts?: ForecastWeek[];
+  forecastImport?: ForecastImportInfo;
+  pendingForecast?: PendingForecast;
+  /** normalized forecast worker name -> consultant id, remembered between imports */
+  forecastAliases?: Record<string, string>;
+  /** normalized forecast worker names to skip silently */
+  forecastIgnored?: string[];
 }
 
 export const DEFAULT_SKILLS = [
@@ -70,6 +101,9 @@ export function getData(): Data {
     p.totalConsultantHours ??= 0;
   }
   for (const a of d.allocations) a.role ??= "CONSULTANT";
+  d.forecasts ??= [];
+  d.forecastAliases ??= {};
+  d.forecastIgnored ??= [];
   return d;
 }
 

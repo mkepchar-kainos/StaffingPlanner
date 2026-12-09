@@ -72,7 +72,10 @@ export interface WeekCell {
 }
 
 export function weekCell(targetPct: number, allocated: number, week: string): WeekCell {
-  const capacity = capacityHours(targetPct);
+  return weekCellForCapacity(capacityHours(targetPct), allocated, week);
+}
+
+export function weekCellForCapacity(capacity: number, allocated: number, week: string): WeekCell {
   const available = capacity - allocated;
   const status: WeekStatus = available < -0.01 ? "over" : available > 0.01 ? "under" : "on";
   return {
