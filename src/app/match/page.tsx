@@ -98,9 +98,9 @@ export default async function MatchPage({ searchParams }: { searchParams: Promis
           <div className="space-y-3">
             <p className="text-sm text-slate-500">{matchWeeks.length} weeks · skills: {reqSkills.length ? reqSkills.join(", ") : "any"}{!project && " · select a project to assign and get hour suggestions"}</p>
             {results.map((r) => (
-              <div key={r.id} className="rounded-lg border border-slate-200 p-3 dark:border-slate-700 flex flex-wrap items-center gap-4">
+              <div key={r.id} className={`grid items-center gap-4 rounded-lg border border-slate-200 p-3 dark:border-slate-700 ${project ? "grid-cols-[3rem_minmax(10rem,1fr)_9rem_17rem_27rem]" : "grid-cols-[3rem_minmax(10rem,1fr)_9rem]"}`}>
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-lg font-bold text-white">{r.score}</div>
-                <div className="min-w-48 flex-1">
+                <div className="min-w-0">
                   <Link href={`/consultants/${r.id}`} className="font-semibold hover:text-indigo-600">{r.name}</Link>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {r.matchedSkills.map((s) => <span key={s} className="chip">✓ {s}</span>)}
