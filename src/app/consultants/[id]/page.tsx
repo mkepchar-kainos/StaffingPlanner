@@ -1,3 +1,4 @@
+import { getModule } from "@/lib/module-server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { byName, getData } from "@/lib/store";
@@ -11,7 +12,7 @@ export default async function ConsultantPage({ params, searchParams }: { params:
   const { id } = await params;
   const { error } = await searchParams;
   const isNew = id === "new";
-  const d = getData();
+  const d = getData(await getModule());
   const skills = [...d.skills].sort(byName);
   const c = isNew ? null : d.consultants.find((x) => x.id === id) ?? null;
   if (!isNew && !c) notFound();

@@ -1,3 +1,4 @@
+import { getModule } from "@/lib/module-server";
 import Link from "next/link";
 import { byName, getData } from "@/lib/store";
 import { PageHeader, Empty, HoursMeter } from "@/components/ui";
@@ -8,7 +9,7 @@ import { ConfirmDelete } from "@/components/ConfirmDelete";
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
-  const d = getData();
+  const d = getData(await getModule());
   const list = [...d.projects].sort((a, b) => a.startDate.localeCompare(b.startDate) || byName(a, b));
   const allSkills = [...d.skills].sort(byName);
   const assigned = (projectId: string) => {

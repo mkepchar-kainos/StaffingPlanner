@@ -1,3 +1,4 @@
+import { getModule } from "@/lib/module-server";
 import { redirect } from "next/navigation";
 import { byName, getData } from "@/lib/store";
 import { matchWorkers } from "@/lib/forecast";
@@ -8,7 +9,7 @@ import { PageHeader } from "@/components/ui";
 export const dynamic = "force-dynamic";
 
 export default async function ForecastImportPage() {
-  const d = getData();
+  const d = getData(await getModule());
   const p = d.pendingForecast;
   if (!p) redirect("/");
   const matches = matchWorkers(p.workers.map((w) => w.name), d.consultants, d.forecastAliases ?? {}, d.forecastIgnored ?? []);

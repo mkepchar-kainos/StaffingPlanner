@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 import { NavLinks } from "@/components/NavLinks";
+import { ModuleSwitcher } from "@/components/ModuleSwitcher";
+import { getModule } from "@/lib/module-server";
 
 export const metadata: Metadata = {
   title: "Staffing Planner | Kainos",
-  description: "Staff Workday integration consultants by availability and skills",
+  description: "Staff Workday consultants by availability and skills",
 };
 
 const nav = [
@@ -17,7 +19,8 @@ const nav = [
   ["/import", "Import"],
 ];
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const activeModule = await getModule();
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased" suppressHydrationWarning>
@@ -29,6 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <span className="border-l border-slate-300 pl-3 text-lg font-bold text-[#252d4f]">Staffing Planner</span>
             </Link>
             <NavLinks items={nav} />
+            <ModuleSwitcher current={activeModule} />
           </nav>
           <div className="h-1.5" style={{ background: "var(--kainos-gradient)" }} />
         </header>

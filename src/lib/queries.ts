@@ -1,8 +1,9 @@
+import type { ModuleId } from "./modules";
 import { byName, getData, skillNames } from "./store";
 import { capacityHours, weekCellForCapacity, type WeekCell, type MatchInput } from "./domain";
 
-export function loadAvailability(weekIsos: string[]) {
-  const d = getData();
+export function loadAvailability(m: ModuleId, weekIsos: string[]) {
+  const d = getData(m);
   const first = weekIsos[0];
   const last = weekIsos[weekIsos.length - 1];
   const allocs = d.allocations.filter((a) => a.weekStart >= first && a.weekStart <= last);
@@ -49,8 +50,8 @@ export function loadAvailability(weekIsos: string[]) {
     });
 }
 
-export function loadMatchInputs(weekIsos: string[]): MatchInput[] {
-  return loadAvailability(weekIsos).map((r) => ({
+export function loadMatchInputs(m: ModuleId, weekIsos: string[]): MatchInput[] {
+  return loadAvailability(m, weekIsos).map((r) => ({
     id: r.id,
     name: r.name,
     targetPct: r.target,

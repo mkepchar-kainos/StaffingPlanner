@@ -33,5 +33,5 @@ const projects = defs.map(([name, client, s, e, status, req, totalLeadHours, tot
 });
 
 const data: Data = { consultants, skills, projects, allocations };
-saveData(data);
+saveData("integrations", data);
 console.log("Seeded data/db.json");

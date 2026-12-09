@@ -28,7 +28,8 @@ npm run dev        # http://localhost:3000
 On first run an empty `data/db.json` is created with the default skills (Integration Lead, Integration Architect, Studio, Third Party Payroll, Benefits, Orchestrate, BIRT, Paradox, PSA, Financials, HCM). To load sample data instead: `npm run seed` (overwrites existing data).
 
 ## Data file
-- Location: `data/db.json` (git-ignored). Override with the `DATA_FILE` env var.
+- Modules: use the **Module** dropdown in the header to switch between Integrations, Data Conversion and Reporting. Each module has its own independent Availability, Find & Assign, Consultants, Projects and Skills data (the choice is remembered in a cookie). New modules start with their own default skill list (see `src/lib/modules.ts`).
+- Location (git-ignored): Integrations `data/db.json` (override with `DATA_FILE`), Data Conversion `data/db-data-conversion.json`, Reporting `data/db-reporting.json`.
 - Back it up by copying the file. Writes are atomic (temp file + rename).
 - Designed for one app instance. Put the file on shared storage only if a single server process uses it.
 

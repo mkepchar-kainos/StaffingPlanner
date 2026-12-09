@@ -1,3 +1,4 @@
+import { getModule } from "@/lib/module-server";
 import Link from "next/link";
 import { byName, getData } from "@/lib/store";
 import { addSkill, deleteSkill } from "@/app/actions";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SkillsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  const d = getData();
+  const d = getData(await getModule());
   const skills = [...d.skills].sort(byName).map((s) => {
     const people = d.consultants.filter((c) => c.skillIds.includes(s.id)).sort(byName);
     return { ...s, people, projects: d.projects.filter((p) => p.skillIds.includes(s.id)).length };

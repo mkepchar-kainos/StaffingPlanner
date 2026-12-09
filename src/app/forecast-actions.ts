@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { mutate, newId, getData, type ForecastWeek } from "@/lib/store";
+import { getModule } from "@/lib/module-server";
 import { impliedTargetPct, matchWorkers, normName, parseForecast } from "@/lib/forecast";
 
 const back = (path: string, error?: string) => redirect(error ? `${path}${path.includes("?") ? "&" : "?"}error=${encodeURIComponent(error)}` : path);
@@ -17,24 +18,24 @@ export async function uploadForecast(fd: FormData) {
   } catch (e) {
     back("/", `Could not read ${f.name}: ${e instanceof Error ? e.message : "unknown error"}`);
   }
-  mutate((d) => {
+  mutate(await getModule(), (d) => {
     d.pendingForecast = { filename: f.name, uploadedAt: new Date().toISOString(), workers: parsed!.workers, weeks: parsed!.weeks };
   });
   redirect("/forecast-import");
 }
 
 export async function cancelForecast() {
-  mutate((d) => { delete d.pendingForecast; });
+  mutate(await getModule(), (d) => { delete d.pendingForecast; });
   redirect("/");
 }
 
 /** Applies the pending forecast. Form fields: map_<index> = "create" | "skip" | consultantId (only for unmatched names). */
 export async function confirmForecast(fd: FormData) {
-  const pending = getData().pendingForecast;
+  const pending = getData(await getModule()).pendingForecast;
   if (!pending) back("/");
   const p = pending!;
 
-  mutate((d) => {
+  mutate(await getModule(), (d) => {
     const aliases = (d.forecastAliases ??= {});
     const ignored = (d.forecastIgnored ??= []);
     const matches = matchWorkers(p.workers.map((w) => w.name), d.consultants, aliases, ignored);

@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { z } from "zod";
 import { mutate, newId, type Data } from "./store";
+import type { ModuleId } from "./modules";
 import { mondayOf, parseIso, toIso } from "./domain";
 
 export type ImportKind = "consultants" | "projects" | "allocations";
@@ -58,7 +59,7 @@ function skillId(d: Data, name: string) {
 }
 
 /** Validates all rows first; nothing is written unless every row is valid. */
-export async function importCsv(kind: ImportKind, text: string): Promise<ImportResult> {
+export async function importCsv(m: ModuleId, kind: ImportKind, text: string): Promise<ImportResult> {
   const parsed = Papa.parse<Record<string, string>>(text.trim(), { header: true, skipEmptyLines: true, transformHeader: (h) => h.trim().toLowerCase() });
   const errors = parsed.errors.map((e) => `Row ${(e.row ?? 0) + 2}: ${e.message}`);
   const rows: z.infer<(typeof schemas)[ImportKind]>[] = [];
@@ -70,7 +71,7 @@ export async function importCsv(kind: ImportKind, text: string): Promise<ImportR
   if (rows.length === 0 && errors.length === 0) errors.push("File has no data rows");
   if (errors.length) return { ok: false, imported: 0, errors };
 
-  const failure = mutate((d): string[] | null => {
+  const failure = mutate(m, (d): string[] | null => {
     if (kind === "consultants") {
       for (const r of rows as z.infer<typeof consultantRow>[]) {
         const skillIds = splitSkills(r.skills).map((s) => skillId(d, s));

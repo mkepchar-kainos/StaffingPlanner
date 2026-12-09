@@ -1,3 +1,4 @@
+import { getModule } from "@/lib/module-server";
 import Link from "next/link";
 import { addWeeks, mondayOf, parseIso, toIso, weeksBetween, matchConsultants, hoursSummary, suggestWeeklyHours } from "@/lib/domain";
 import { loadMatchInputs } from "@/lib/queries";
@@ -15,7 +16,8 @@ const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 export default async function MatchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;
   const one = (k: string) => { const v = raw[k]; return Array.isArray(v) ? v[0] : v; };
-  const data = getData();
+  const m = await getModule();
+  const data = getData(m);
 
   const projects = [...data.projects].sort((a, b) => a.startDate.localeCompare(b.startDate));
   const project = projects.find((p) => p.id === one("project"));
@@ -36,7 +38,7 @@ export default async function MatchPage({ searchParams }: { searchParams: Promis
   if (finding && toS >= fromS) matchWeeks = weeksBetween(parseIso(fromS), parseIso(toS)).slice(0, 156).map(toIso);
   const leadNeed = leadSum ? suggestWeeklyHours(leadSum.remaining, matchWeeks.length) : 0;
   const consNeed = consSum ? suggestWeeklyHours(consSum.remaining, matchWeeks.length) : 0;
-  if (matchWeeks.length) results = matchConsultants(loadMatchInputs(matchWeeks), reqSkills, matchWeeks, consNeed);
+  if (matchWeeks.length) results = matchConsultants(loadMatchInputs(m, matchWeeks), reqSkills, matchWeeks, consNeed);
 
   const u = new URLSearchParams();
   if (project) u.set("project", project.id);

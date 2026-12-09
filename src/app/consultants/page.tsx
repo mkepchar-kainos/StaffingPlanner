@@ -1,3 +1,4 @@
+import { getModule } from "@/lib/module-server";
 import Link from "next/link";
 import { byName, getData } from "@/lib/store";
 import { capacityHours } from "@/lib/domain";
@@ -8,7 +9,7 @@ import { ConfirmDelete } from "@/components/ConfirmDelete";
 export const dynamic = "force-dynamic";
 
 export default async function ConsultantsPage() {
-  const d = getData();
+  const d = getData(await getModule());
   const list = [...d.consultants].sort(byName);
   const allSkills = [...d.skills].sort(byName);
   return (

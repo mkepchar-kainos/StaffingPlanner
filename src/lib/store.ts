@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
+import { MODULE_SKILLS, moduleFile, type ModuleId } from "./modules";
 
 export interface Consultant {
   id: string;
@@ -74,24 +75,21 @@ export interface Data {
   forecastIgnored?: string[];
 }
 
-export const DEFAULT_SKILLS = [
-  "Integration Lead", "Integration Architect", "Studio", "Third Party Payroll", "Benefits",
-  "Orchestrate", "BIRT", "Paradox", "PSA", "Financials", "HCM",
-];
+export const DEFAULT_SKILLS = MODULE_SKILLS.integrations;
 
 export const newId = () => randomUUID();
 
-const file = () => resolve(process.env.DATA_FILE ?? "data/db.json");
+const file = (m: ModuleId) => resolve(moduleFile(m));
 
-export function emptyData(): Data {
-  return { consultants: [], skills: DEFAULT_SKILLS.map((name) => ({ id: newId(), name })), projects: [], allocations: [] };
+export function emptyData(m: ModuleId): Data {
+  return { consultants: [], skills: MODULE_SKILLS[m].map((name) => ({ id: newId(), name })), projects: [], allocations: [] };
 }
 
-export function getData(): Data {
-  const f = file();
+export function getData(m: ModuleId): Data {
+  const f = file(m);
   if (!existsSync(f)) {
-    const d = emptyData();
-    saveData(d);
+    const d = emptyData(m);
+    saveData(m, d);
     return d;
   }
   const d = JSON.parse(readFileSync(f, "utf8")) as Data;
@@ -107,8 +105,8 @@ export function getData(): Data {
   return d;
 }
 
-export function saveData(d: Data) {
-  const f = file();
+export function saveData(m: ModuleId, d: Data) {
+  const f = file(m);
   mkdirSync(dirname(f), { recursive: true });
   const tmp = `${f}.tmp`;
   writeFileSync(tmp, JSON.stringify(d, null, 2));
@@ -116,10 +114,10 @@ export function saveData(d: Data) {
 }
 
 /** Read-modify-write. Synchronous, so concurrent requests in one server process cannot interleave. */
-export function mutate<T>(fn: (d: Data) => T): T {
-  const d = getData();
+export function mutate<T>(m: ModuleId, fn: (d: Data) => T): T {
+  const d = getData(m);
   const result = fn(d);
-  saveData(d);
+  saveData(m, d);
   return result;
 }
 

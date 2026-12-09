@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { mutate, newId } from "@/lib/store";
+import { getModule } from "@/lib/module-server";
 import { mondayOf, parseIso, toIso, weeksBetween } from "@/lib/domain";
 
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date");
@@ -55,7 +56,7 @@ export async function saveConsultant(fd: FormData) {
   if (!parsed.success) fail(back, parsed.error);
   const skillIds = fd.getAll("skills") as string[];
   const data = { ...parsed.data!, active: fd.get("active") === "on", skillIds };
-  const result = mutate((d) => {
+  const result = mutate(await getModule(), (d) => {
     if (d.consultants.some((c) => c.id !== id && c.email.toLowerCase() === data.email.toLowerCase())) return { error: "Email already in use" };
     if (id) {
       const c = d.consultants.find((x) => x.id === id);
@@ -73,7 +74,7 @@ export async function saveConsultant(fd: FormData) {
 
 export async function deleteConsultant(fd: FormData) {
   const id = fd.get("id") as string;
-  mutate((d) => {
+  mutate(await getModule(), (d) => {
     d.consultants = d.consultants.filter((c) => c.id !== id);
     d.allocations = d.allocations.filter((a) => a.consultantId !== id);
   });
@@ -87,7 +88,7 @@ export async function saveProject(fd: FormData) {
   if (!parsed.success) fail(back, parsed.error);
   const p = parsed.data!;
   const data = { name: p.name, client: p.client, status: p.status, notes: p.notes || null, startDate: p.startDate, endDate: p.endDate, totalLeadHours: p.totalLeadHours, totalConsultantHours: p.totalConsultantHours, skillIds: fd.getAll("skills") as string[] };
-  const savedId = mutate((d) => {
+  const savedId = mutate(await getModule(), (d) => {
     if (id) {
       const x = d.projects.find((q) => q.id === id);
       if (x) Object.assign(x, data);
@@ -102,7 +103,7 @@ export async function saveProject(fd: FormData) {
 
 export async function deleteProject(fd: FormData) {
   const id = fd.get("id") as string;
-  mutate((d) => {
+  mutate(await getModule(), (d) => {
     d.projects = d.projects.filter((p) => p.id !== id);
     d.allocations = d.allocations.filter((a) => a.projectId !== id);
   });
@@ -116,7 +117,7 @@ export async function saveAllocation(fd: FormData) {
   if (!parsed.success) fail(back, parsed.error);
   const a = parsed.data!;
   const weeks = weeksBetween(parseIso(a.from), parseIso(a.to)).map((w) => toIso(mondayOf(w)));
-  mutate((d) => {
+  mutate(await getModule(), (d) => {
     const role = a.role ?? d.allocations.find((x) => x.consultantId === a.consultantId && x.projectId === a.projectId)?.role ?? "CONSULTANT";
     const proj = d.projects.find((x) => x.id === a.projectId);
     const total = proj ? (role === "LEAD" ? proj.totalLeadHours : proj.totalConsultantHours) : 0;
@@ -150,7 +151,7 @@ export async function setProjectRoles(fd: FormData) {
     if (!r.success) fail(`/projects/${projectId}`, r.error);
     roles.set(k.slice(5), r.data!);
   }
-  mutate((d) => {
+  mutate(await getModule(), (d) => {
     for (const a of d.allocations) {
       const r = a.projectId === projectId ? roles.get(a.consultantId) : undefined;
       if (r) a.role = r;
@@ -164,7 +165,7 @@ export async function clearAllocations(fd: FormData) {
   const consultantId = fd.get("consultantId") as string;
   const rt = fd.get("returnTo");
   const back = typeof rt === "string" && /^\/(?![/\\])/.test(rt) ? rt : `/projects/${projectId}`;
-  mutate((d) => {
+  mutate(await getModule(), (d) => {
     d.allocations = d.allocations.filter((a) => !(a.projectId === projectId && a.consultantId === consultantId));
   });
   done(back);
@@ -173,7 +174,7 @@ export async function clearAllocations(fd: FormData) {
 export async function addSkill(fd: FormData) {
   const name = String(fd.get("name") ?? "").trim();
   if (!name) fail("/skills", "Skill name is required");
-  mutate((d) => {
+  mutate(await getModule(), (d) => {
     if (!d.skills.some((s) => s.name.toLowerCase() === name.toLowerCase())) d.skills.push({ id: newId(), name });
   });
   done("/skills");
@@ -181,7 +182,7 @@ export async function addSkill(fd: FormData) {
 
 export async function deleteSkill(fd: FormData) {
   const id = fd.get("id") as string;
-  mutate((d) => {
+  mutate(await getModule(), (d) => {
     d.skills = d.skills.filter((s) => s.id !== id);
     for (const c of d.consultants) c.skillIds = c.skillIds.filter((s) => s !== id);
     for (const p of d.projects) p.skillIds = p.skillIds.filter((s) => s !== id);
