@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { addWeeks, fmtDate, mondayOf, parseIso, toIso, WEEK_HOURS, type WeekCell } from "@/lib/domain";
 import { loadAvailability } from "@/lib/queries";
-import { byName, getData } from "@/lib/store";
+import { getData } from "@/lib/store";
 import { uploadForecast } from "@/app/forecast-actions";
 import { Empty, ErrorBanner, PageHeader } from "@/components/ui";
 
@@ -28,21 +28,18 @@ const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 export default async function AvailabilityPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;
   const one = (k: string) => { const v = raw[k]; return Array.isArray(v) ? v[0] : v; };
-  const sp = { start: one("start"), weeks: one("weeks"), skill: one("skill") };
+  const sp = { start: one("start"), weeks: one("weeks") };
   const m = await getModule();
   const data = getData(m);
 
   const start = isDate(sp.start) ? mondayOf(parseIso(sp.start!)) : mondayOf(new Date());
   const count = Math.min(26, Math.max(4, Number(sp.weeks) || 12));
   const weeks = Array.from({ length: count }, (_, i) => addWeeks(start, i));
-  const skillFilter = sp.skill ?? "";
   const rows = loadAvailability(m, weeks.map(toIso));
-  const skills = [...data.skills].sort(byName);
-  const shown = skillFilter ? rows.filter((r) => r.skills.includes(skillFilter)) : rows;
+  const shown = rows;
 
   const qs = (s: Date) => {
     const u = new URLSearchParams({ start: toIso(s), weeks: String(count) });
-    if (skillFilter) u.set("skill", skillFilter);
     return `?${u.toString()}`;
   };
 
@@ -78,13 +75,6 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
           <label className="label">Weeks</label>
           <input type="number" name="weeks" min={4} max={26} defaultValue={count} className="input w-24" />
         </div>
-        <div>
-          <label className="label">Skill</label>
-          <select name="skill" defaultValue={skillFilter} className="input">
-            <option value="">All skills</option>
-            {skills.map((s) => <option key={s.id}>{s.name}</option>)}
-          </select>
-        </div>
         <button className="btn">Apply</button>
         <div className="ml-auto flex flex-wrap items-center gap-2 text-xs">
           <span className={`rounded px-2 py-1 ${COLORS.lots}`}>10h+ free</span>
@@ -95,7 +85,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
       </form>
 
       {shown.length === 0 ? (
-        <Empty>No consultants match. <Link href="/consultants/new" className="text-indigo-600 underline">Add a consultant</Link> or clear the skill filter.</Empty>
+        <Empty>No consultants match. <Link href="/consultants/new" className="text-indigo-600 underline">Add a consultant</Link>.</Empty>
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full border-collapse">
